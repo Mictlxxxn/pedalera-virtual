@@ -3,9 +3,43 @@ using PedaleraVirtual.Dsp;
 
 namespace PedaleraVirtual.Audio;
 
+/// <summary>Una sección tocable: una rejilla de pasos con su número de repeticiones.</summary>
+public sealed class DrumSection
+{
+    public string Name { get; set; } = "Sección";
+    public string PatternName { get; set; } = "";
+    public byte[] Grid { get; } = new byte[DrumMachine.TrackCount * DrumMachine.MaxSteps];
+    public int Steps { get; set; } = 16;
+    public int Repeats { get; set; } = 1;
+    public int Bars => Steps / 16;
+
+    public void LoadPattern(DrumPattern p)
+    {
+        Array.Clear(Grid);
+        Steps = p.Steps;
+        PatternName = p.Name;
+        for (int t = 0; t < DrumMachine.TrackCount; t++)
+            for (int s = 0; s < Steps; s++)
+                Grid[t * DrumMachine.MaxSteps + s] = (byte)p.Velocity(DrumLibrary.TrackIds[t], s);
+    }
+
+    public DrumPattern ToPattern(string name, float bpm, float swing)
+    {
+        var p = new DrumPattern { Name = name, Bpm = bpm, Bars = Bars, Swing = swing };
+        for (int t = 0; t < DrumMachine.TrackCount; t++)
+        {
+            var chars = new char[Steps];
+            for (int s = 0; s < Steps; s++) chars[s] = Grid[t * DrumMachine.MaxSteps + s] switch { 2 => 'X', 1 => 'x', _ => '.' };
+            p.Tracks[DrumLibrary.TrackIds[t]] = new string(chars);
+        }
+        return p;
+    }
+}
+
 /// <summary>
 /// Caja de ritmos: batería sintetizada (sin muestras) tocada por un secuenciador de 16 pasos por compás.
-/// También puede reproducir en bucle un archivo WAV de batería. Se mezcla en la salida, fuera de la cadena de efectos.
+/// Dos modos: ritmo en bucle (una sección) o canción (lista de secciones con repeticiones).
+/// También puede reproducir en bucle un archivo WAV. Se mezcla en la salida, fuera de la cadena de efectos.
 /// El tempo se comparte con el metrónomo.
 /// </summary>
 public sealed class DrumMachine : INotifyPropertyChanged
@@ -17,13 +51,17 @@ public sealed class DrumMachine : INotifyPropertyChanged
     public Parameter Volume { get; } = new("vol", "Volumen", 0, 1, 0.7f);
     public Parameter Swing { get; } = new("swing", "Swing", 0, 1, 0);
 
-    private readonly byte[] _grid = new byte[TrackCount * MaxSteps];
-    private volatile int _steps = 16;
+    /// <summary>Sección única del modo "ritmo en bucle".</summary>
+    public DrumSection PatternSection { get; } = new() { Name = "Ritmo", Repeats = 1 };
+    private volatile DrumSection[] _songSections = Array.Empty<DrumSection>();
+    private volatile bool _songMode;
+    private volatile bool _loopSong = true;
+
     private volatile bool _playing;
     private float _fs = 48000;
     private double _counter;
-    private int _step = -1;
-    private volatile int _stepForUi = -1;
+    private int _step = -1, _sectionIdx, _repeatIdx;
+    private volatile int _stepForUi = -1, _sectionForUi = -1, _repeatForUi;
 
     // Disparos pendientes (para el swing)
     private readonly int[] _pendingTrack = new int[32];
@@ -37,7 +75,7 @@ public sealed class DrumMachine : INotifyPropertyChanged
     private readonly float[] _vel = new float[TrackCount];
     private readonly float[] _phase = new float[TrackCount];
     private uint _rng = 0x9E3779B9;
-    private float _hpZ1, _hpZ2, _hpZ3, _lpSnare, _bodyLp;
+    private float _hpZ1, _hpZ2, _lpSnare;
 
     // Loop de archivo
     private volatile float[]? _loop;
@@ -46,24 +84,61 @@ public sealed class DrumMachine : INotifyPropertyChanged
 
     public DrumMachine(Parameter sharedBpm) { Bpm = sharedBpm; }
 
+    // ---------- Transporte ----------
     public bool Playing
     {
         get => _playing;
         set
         {
             if (_playing == value) return;
-            if (value) { _counter = 0; _step = -1; _pendingCount = 0; _loopPos = 0; }
+            if (value) ResetTransport(0);
             _playing = value;
-            if (!value) _stepForUi = -1;
+            if (!value) { _stepForUi = -1; _sectionForUi = -1; }
             Raise(nameof(Playing));
         }
     }
 
-    public int Steps => _steps;
-    public int Bars => _steps / 16;
+    /// <summary>Empieza a tocar desde una sección concreta de la canción.</summary>
+    public void PlayFrom(int sectionIndex)
+    {
+        ResetTransport(sectionIndex);
+        _playing = true;
+        Raise(nameof(Playing));
+    }
+
+    private void ResetTransport(int sectionIndex)
+    {
+        _counter = 0; _step = -1; _pendingCount = 0; _loopPos = 0;
+        _sectionIdx = Math.Max(0, sectionIndex); _repeatIdx = 0;
+        _sectionForUi = -1; _repeatForUi = 0;
+    }
+
+    public bool SongMode
+    {
+        get => _songMode;
+        set { if (_songMode == value) return; _songMode = value; ResetTransport(0); Raise(nameof(SongMode)); }
+    }
+
+    public bool LoopSong
+    {
+        get => _loopSong;
+        set { _loopSong = value; Raise(nameof(LoopSong)); }
+    }
+
+    public IReadOnlyList<DrumSection> SongSections => _songSections;
+    public void SetSongSections(IEnumerable<DrumSection> sections)
+    {
+        _songSections = sections.ToArray();
+        if (_sectionIdx >= _songSections.Length) { _sectionIdx = 0; _repeatIdx = 0; }
+    }
+
     /// <summary>Paso actual (0..Steps-1) o -1 si está parada.</summary>
     public int CurrentStep => _stepForUi;
+    /// <summary>Índice de la sección que suena (modo canción) o -1.</summary>
+    public int CurrentSection => _sectionForUi;
+    public int CurrentRepeat => _repeatForUi;
 
+    // ---------- Loop de archivo ----------
     public string? LoopFilePath { get; private set; }
     public bool UseLoopFile
     {
@@ -88,44 +163,24 @@ public sealed class DrumMachine : INotifyPropertyChanged
     {
         _fs = fs;
         for (int i = 0; i < TrackCount; i++) _active[i] = false;
-        _counter = 0; _step = -1; _pendingCount = 0;
+        ResetTransport(0);
     }
 
-    // ---------- Rejilla ----------
-    public void SetBars(int bars)
-    {
-        _steps = Math.Clamp(bars, 1, 4) * 16;
-        Raise(nameof(Bars)); Raise(nameof(Steps));
-    }
-
-    public int GetStep(int track, int step) => _grid[track * MaxSteps + step];
-    public void SetStep(int track, int step, int velocity) => _grid[track * MaxSteps + step] = (byte)Math.Clamp(velocity, 0, 2);
-    public void ClearGrid() => Array.Clear(_grid);
-
+    // ---------- Rejilla (modo ritmo) ----------
     public void LoadPattern(DrumPattern p)
     {
-        Array.Clear(_grid);
-        _steps = p.Steps;
-        for (int t = 0; t < TrackCount; t++)
-            for (int s = 0; s < _steps; s++)
-                _grid[t * MaxSteps + s] = (byte)p.Velocity(DrumLibrary.TrackIds[t], s);
+        PatternSection.LoadPattern(p);
         Swing.Value = p.Swing;
         if (p.Bpm > 0) Bpm.Value = p.Bpm;
-        _counter = 0; _step = -1; _pendingCount = 0;
-        Raise(nameof(Bars)); Raise(nameof(Steps));
+        if (!_songMode) ResetTransport(0);
+        Raise(nameof(Steps));
     }
 
-    public DrumPattern Capture(string name)
-    {
-        var p = new DrumPattern { Name = name, Bpm = Bpm.Value, Bars = Bars, Swing = Swing.Value };
-        for (int t = 0; t < TrackCount; t++)
-        {
-            var chars = new char[_steps];
-            for (int s = 0; s < _steps; s++) chars[s] = _grid[t * MaxSteps + s] switch { 2 => 'X', 1 => 'x', _ => '.' };
-            p.Tracks[DrumLibrary.TrackIds[t]] = new string(chars);
-        }
-        return p;
-    }
+    public int Steps => PatternSection.Steps;
+    public void SetBars(int bars) { PatternSection.Steps = Math.Clamp(bars, 1, 4) * 16; Raise(nameof(Steps)); }
+
+    public static int GetStep(DrumSection s, int track, int step) => s.Grid[track * MaxSteps + step];
+    public static void SetStep(DrumSection s, int track, int step, int velocity) => s.Grid[track * MaxSteps + step] = (byte)Math.Clamp(velocity, 0, 2);
 
     // ---------- Audio ----------
     private float Noise()
@@ -158,9 +213,11 @@ public sealed class DrumMachine : INotifyPropertyChanged
             return true;
         }
 
+        var sections = _songMode ? _songSections : null;
+        if (_songMode && (sections == null || sections.Length == 0)) { _playing = false; _stepForUi = -1; Raise(nameof(Playing)); return false; }
+
         var samplesPerStep = fs * 60.0 / Math.Max(40f, Bpm.Value) / 4.0;
         var swingDelay = (int)(Swing.Value * samplesPerStep * 0.667);
-        int steps = _steps;
         var dt = 1f / fs;
 
         for (int i = 0; i < buf.Length; i++)
@@ -169,12 +226,42 @@ public sealed class DrumMachine : INotifyPropertyChanged
             if (_counter <= 0)
             {
                 _counter += samplesPerStep;
-                _step = (_step + 1) % steps;
+                if (sections != null && _sectionIdx >= sections.Length) { _sectionIdx = 0; _repeatIdx = 0; }
+                var cur = sections != null ? sections[_sectionIdx] : PatternSection;
+                _step++;
+                if (_step >= cur.Steps)
+                {
+                    _step = 0;
+                    _repeatIdx++;
+                    if (_repeatIdx >= Math.Max(1, cur.Repeats))
+                    {
+                        _repeatIdx = 0;
+                        if (sections != null)
+                        {
+                            _sectionIdx++;
+                            if (_sectionIdx >= sections.Length)
+                            {
+                                _sectionIdx = 0;
+                                if (!_loopSong)
+                                {
+                                    // Fin de la canción: paramos.
+                                    _playing = false; _stepForUi = -1; _sectionForUi = -1;
+                                    Raise(nameof(Playing));
+                                    return true;
+                                }
+                            }
+                            cur = sections[_sectionIdx];
+                        }
+                    }
+                }
                 _stepForUi = _step;
+                _sectionForUi = sections != null ? _sectionIdx : -1;
+                _repeatForUi = _repeatIdx;
                 bool swung = swingDelay > 0 && (_step % 4) == 2;
+                var grid = cur.Grid;
                 for (int t = 0; t < TrackCount; t++)
                 {
-                    int v = _grid[t * MaxSteps + _step];
+                    int v = grid[t * MaxSteps + _step];
                     if (v == 0) continue;
                     float vel = v == 2 ? 1f : 0.7f;
                     if (swung && _pendingCount < _pendingTrack.Length)
@@ -199,10 +286,9 @@ public sealed class DrumMachine : INotifyPropertyChanged
             // Síntesis
             float s = 0;
             float noise = Noise();
-            // ruido pasa-altos compartido (hi-hats, crash, ride)
-            _hpZ1 += (noise - _hpZ1) * 0.55f; var hpNoise = noise - _hpZ1;           // ~6 kHz
-            _hpZ2 += (noise - _hpZ2) * 0.30f; var midNoise = noise - _hpZ2;          // ~3 kHz
-            _lpSnare += (noise - _lpSnare) * 0.5f;                                   // caja: ruido más oscuro
+            _hpZ1 += (noise - _hpZ1) * 0.55f; var hpNoise = noise - _hpZ1;   // ruido brillante (hi-hats)
+            _hpZ2 += (noise - _hpZ2) * 0.30f; var midNoise = noise - _hpZ2;  // ruido medio (crash)
+            _lpSnare += (noise - _lpSnare) * 0.5f;                           // ruido oscuro (bordón de caja)
 
             for (int k = 0; k < TrackCount; k++)
             {

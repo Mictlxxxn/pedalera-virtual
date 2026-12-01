@@ -83,7 +83,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "build/publish/PedaleraVirtual.exe" -ArgumentList "--screenshot", "captura.png" -PassThru
+          $p = Start-Process -FilePath "build/publish/PedaleraVirtual.exe" -ArgumentList "--screenshot", "captura.png", "--cancion" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "::warning::La captura tardó demasiado" }
           if (Test-Path captura.png.error.txt) { Get-Content captura.png.error.txt; Write-Host "::warning::La captura falló" }
           elseif (Test-Path captura.png) { Write-Host "Captura generada: $((Get-Item captura.png).Length) bytes" }

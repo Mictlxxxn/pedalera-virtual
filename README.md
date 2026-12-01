@@ -80,6 +80,10 @@ ASIO4ALL para usar la tarjeta Realtek con ASIO.
   propios editables en la rejilla y guardados en `%AppData%\PedaleraVirtual\Ritmos`. También reproduce en bucle un
   loop WAV propio. El tempo es el mismo del metrónomo. Al grabar con la batería sonando se guarda la mezcla
   guitarra + batería y, aparte, la guitarra sola, para poder armar canciones por capas.
+- **Canciones por secciones:** en modo "Canción" encadenas secciones (intro, verso, coro, puente, final), cada una con su
+  ritmo y número de repeticiones, con bucle opcional o parada al final. Se guardan en `%AppData%\PedaleraVirtual\Canciones`
+  y hay tres de demostración (rock, metal y blues de 12 compases). La rejilla edita la sección seleccionada y la que suena
+  se resalta.
 
 ## Estructura del código
 

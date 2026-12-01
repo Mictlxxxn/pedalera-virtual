@@ -13,7 +13,7 @@
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <Product>Pedalera Virtual</Product>
     <Company>Pedalera Virtual</Company>
     <ApplicationIcon>icono.ico</ApplicationIcon>

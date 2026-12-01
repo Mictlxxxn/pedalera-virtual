@@ -198,10 +198,71 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     }
     public string DrumsButtonText => DrumsPlaying ? "■  Parar" : "▶  Tocar";
 
+    // ---- Modo canción ----
+    public string[] DrumModeOptions { get; } = { "Ritmo en bucle", "Canción por secciones" };
+    public int DrumModeIndex
+    {
+        get => Drums.SongMode ? 1 : 0;
+        set
+        {
+            bool song = value == 1;
+            if (Drums.SongMode == song) return;
+            Drums.SongMode = song;
+            Raise(); Raise(nameof(IsSongMode)); Raise(nameof(DrumsPlaying)); Raise(nameof(DrumsButtonText));
+            RebuildDrumGrid();
+            Raise(nameof(DrumBars));
+        }
+    }
+    public bool IsSongMode => Drums.SongMode;
+
+    public ObservableCollection<DrumSong> Songs { get; } = new();
+    public ObservableCollection<SongSectionVM> SongSections { get; } = new();
+    public RelayCommand AddSectionCommand { get; }
+    public RelayCommand RemoveSectionCommand { get; }
+    public RelayCommand MoveSectionLeftCommand { get; }
+    public RelayCommand MoveSectionRightCommand { get; }
+    public RelayCommand PlayFromSectionCommand { get; }
+    public RelayCommand SaveSongCommand { get; }
+    public RelayCommand DeleteSongCommand { get; }
+    public RelayCommand NewSongCommand { get; }
+
+    private DrumSong? _selectedSong;
+    public DrumSong? SelectedSong
+    {
+        get => _selectedSong;
+        set { if (!Set(ref _selectedSong, value)) return; Raise(nameof(CanDeleteSong)); if (value != null) LoadSong(value); }
+    }
+    public bool CanDeleteSong => _selectedSong is { IsFactory: false };
+
+    private SongSectionVM? _selectedSection;
+    public SongSectionVM? SelectedSection
+    {
+        get => _selectedSection;
+        set { if (!Set(ref _selectedSection, value)) return; RebuildDrumGrid(); Raise(nameof(DrumBars)); }
+    }
+
+    private string _newSongName = "Mi canción";
+    public string NewSongName { get => _newSongName; set => Set(ref _newSongName, value); }
+
+    public bool LoopSong { get => Drums.LoopSong; set { Drums.LoopSong = value; Raise(); } }
+
+    private string _songStatus = "";
+    public string SongStatus { get => _songStatus; set => Set(ref _songStatus, value); }
+
+    /// <summary>Sección que muestra y edita la rejilla.</summary>
+    private DrumSection EditSection => Drums.SongMode && _selectedSection != null ? _selectedSection.Section : Drums.PatternSection;
+
     public int DrumBars
     {
-        get => Drums.Bars;
-        set { if (value == Drums.Bars) return; Drums.SetBars(value); RebuildDrumGrid(); Raise(); }
+        get => EditSection.Bars;
+        set
+        {
+            var sec = EditSection;
+            if (value == sec.Bars) return;
+            sec.Steps = Math.Clamp(value, 1, 4) * 16;
+            _selectedSection?.RefreshPattern();
+            RebuildDrumGrid(); Raise();
+        }
     }
 
     private string _newDrumName = "Mi ritmo";
@@ -216,12 +277,13 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void RebuildDrumGrid()
     {
         DrumRows.Clear();
-        int steps = Drums.Steps;
+        var sec = EditSection;
+        int steps = sec.Steps;
         for (int t = 0; t < DrumMachine.TrackCount; t++)
         {
             var row = new DrumRow(DrumLibrary.TrackNames[t], t);
             for (int s = 0; s < steps; s++)
-                row.Cells.Add(new DrumCell(t, s, Drums.GetStep(t, s), c => Drums.SetStep(c.Track, c.Step, c.Velocity)));
+                row.Cells.Add(new DrumCell(t, s, DrumMachine.GetStep(sec, t, s), c => DrumMachine.SetStep(sec, c.Track, c.Step, c.Velocity)));
             DrumRows.Add(row);
         }
         _lastDrumStep = -1;
@@ -229,11 +291,112 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
 
     private void LoadDrumPattern(DrumPattern p)
     {
+        if (Drums.SongMode && _selectedSection != null)
+        {
+            _selectedSection.Section.LoadPattern(p);
+            _selectedSection.RefreshPattern();
+            RebuildDrumGrid();
+            Raise(nameof(DrumBars));
+            Status = $"Sección \"{_selectedSection.Name}\" ahora usa el ritmo {p.Name}.";
+            return;
+        }
         Drums.LoadPattern(p);
         RebuildDrumGrid();
         Raise(nameof(DrumBars));
         NewDrumName = p.IsFactory ? p.Name + " (mío)" : p.Name;
         Status = $"Ritmo cargado: {p.Name} · {p.Bpm:0} BPM";
+    }
+
+    // ---- Canciones ----
+    private void SyncSongSections() => Drums.SetSongSections(SongSections.Select(v => v.Section));
+
+    private void ReloadSongs(DrumSong? select = null)
+    {
+        Songs.Clear();
+        foreach (var s in DrumLibrary.FactorySongs) Songs.Add(s);
+        foreach (var s in DrumLibrary.LoadUserSongs()) Songs.Add(s);
+        if (select != null)
+        {
+            _selectedSong = Songs.FirstOrDefault(x => x.FilePath == select.FilePath && x.Name == select.Name) ?? select;
+            Raise(nameof(SelectedSong)); Raise(nameof(CanDeleteSong));
+        }
+    }
+
+    private void LoadSong(DrumSong song)
+    {
+        bool wasPlaying = Drums.Playing;
+        SongSections.Clear();
+        foreach (var ss in song.Sections)
+        {
+            var sec = new DrumSection { Name = ss.Name, Repeats = Math.Max(1, ss.Repeats) };
+            sec.LoadPattern(ss.Pattern);
+            SongSections.Add(new SongSectionVM(sec));
+        }
+        SyncSongSections();
+        if (song.Bpm > 0) Metronome.Bpm.Value = song.Bpm;
+        Drums.Swing.Value = song.Swing;
+        LoopSong = song.Loop;
+        NewSongName = song.IsFactory ? song.Name.Replace(" (demo)", "") + " (mía)" : song.Name;
+        if (!Drums.SongMode) DrumModeIndex = 1;
+        SelectedSection = SongSections.FirstOrDefault();
+        if (wasPlaying) Drums.PlayFrom(0);
+        Status = $"Canción cargada: {song.Name} · {song.Subtitle}";
+    }
+
+    private void AddSection()
+    {
+        var pattern = SelectedDrumPattern ?? DrumLibrary.Factory[0];
+        var sec = new DrumSection { Name = $"Sección {SongSections.Count + 1}", Repeats = 4 };
+        sec.LoadPattern(pattern);
+        var vm = new SongSectionVM(sec);
+        int at = _selectedSection != null ? SongSections.IndexOf(_selectedSection) + 1 : SongSections.Count;
+        SongSections.Insert(Math.Clamp(at, 0, SongSections.Count), vm);
+        SyncSongSections();
+        if (!Drums.SongMode) DrumModeIndex = 1;
+        SelectedSection = vm;
+        Status = $"Sección añadida con el ritmo {pattern.Name}. Cambia su nombre, repeticiones o ritmo.";
+    }
+
+    private void RemoveSection(SongSectionVM? s)
+    {
+        if (s == null) return;
+        int i = SongSections.IndexOf(s);
+        SongSections.Remove(s);
+        SyncSongSections();
+        SelectedSection = SongSections.Count == 0 ? null : SongSections[Math.Clamp(i, 0, SongSections.Count - 1)];
+    }
+
+    private void MoveSection(SongSectionVM? s, int dir)
+    {
+        if (s == null) return;
+        int i = SongSections.IndexOf(s), j = i + dir;
+        if (i < 0 || j < 0 || j >= SongSections.Count) return;
+        SongSections.Move(i, j);
+        SyncSongSections();
+    }
+
+    private void SaveSong()
+    {
+        var name = string.IsNullOrWhiteSpace(NewSongName) ? "Mi canción" : NewSongName.Trim();
+        var song = new DrumSong { Name = name, Bpm = Metronome.Bpm.Value, Swing = Drums.Swing.Value, Loop = LoopSong };
+        foreach (var v in SongSections)
+            song.Sections.Add(new DrumSongSection { Name = v.Name, Repeats = v.Repeats, Pattern = v.Section.ToPattern(v.PatternName, Metronome.Bpm.Value, Drums.Swing.Value) });
+        var existing = Songs.FirstOrDefault(x => !x.IsFactory && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (existing != null) song.FilePath = existing.FilePath;
+        DrumLibrary.SaveUserSong(song);
+        ReloadSongs(song);
+        Status = $"Canción guardada: {song.Name} ({song.Subtitle})";
+    }
+
+    private void DeleteSong()
+    {
+        var s = SelectedSong;
+        if (s == null || s.IsFactory) return;
+        if (MessageBox.Show($"¿Eliminar la canción \"{s.Name}\"?", "Eliminar canción", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        DrumLibrary.DeleteUserSong(s);
+        _selectedSong = null; Raise(nameof(SelectedSong)); Raise(nameof(CanDeleteSong));
+        ReloadSongs();
+        Status = "Canción eliminada.";
     }
 
     private void ReloadDrumPatterns(DrumPattern? select = null)
@@ -250,7 +413,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     private void SaveDrumPattern()
     {
         var name = string.IsNullOrWhiteSpace(NewDrumName) ? "Mi ritmo" : NewDrumName.Trim();
-        var p = Drums.Capture(name);
+        var p = EditSection.ToPattern(name, Metronome.Bpm.Value, Drums.Swing.Value);
         var existing = DrumPatterns.FirstOrDefault(x => !x.IsFactory && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (existing != null) p.FilePath = existing.FilePath;
         DrumLibrary.SaveUser(p);
@@ -287,9 +450,37 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         catch (Exception ex) { Status = "No se pudo cargar el loop: " + ex.Message; }
     }
 
+    private bool _lastDrumsPlaying;
+    private int _lastSongSection = -2, _lastSongRepeat = -1;
+
     private void UpdateDrumStep()
     {
+        // La canción puede terminar sola: reflejamos el estado del botón.
+        if (Drums.Playing != _lastDrumsPlaying)
+        {
+            _lastDrumsPlaying = Drums.Playing;
+            Raise(nameof(DrumsPlaying)); Raise(nameof(DrumsButtonText));
+            if (!_lastDrumsPlaying) SongStatus = Drums.SongMode && SongSections.Count > 0 ? "Fin de la canción." : "";
+        }
+
         int cs = Drums.CurrentStep;
+        int sectionIdx = Drums.CurrentSection;
+        if (Drums.SongMode)
+        {
+            // Solo resaltamos pasos si la rejilla muestra la sección que está sonando.
+            int editIdx = _selectedSection != null ? SongSections.IndexOf(_selectedSection) : -1;
+            if (sectionIdx != editIdx) cs = -1;
+            if (sectionIdx != _lastSongSection || Drums.CurrentRepeat != _lastSongRepeat)
+            {
+                _lastSongSection = sectionIdx; _lastSongRepeat = Drums.CurrentRepeat;
+                for (int i = 0; i < SongSections.Count; i++) SongSections[i].IsPlaying = i == sectionIdx;
+                if (sectionIdx >= 0 && sectionIdx < SongSections.Count)
+                {
+                    var s = SongSections[sectionIdx];
+                    SongStatus = $"Sección {sectionIdx + 1}/{SongSections.Count} · {s.Name} · repetición {Drums.CurrentRepeat + 1}/{s.Repeats}";
+                }
+            }
+        }
         if (cs == _lastDrumStep) return;
         foreach (var row in DrumRows)
         {
@@ -341,10 +532,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         ToggleDrumsCommand = new RelayCommand(() => DrumsPlaying = !DrumsPlaying);
         SaveDrumPatternCommand = new RelayCommand(SaveDrumPattern);
         DeleteDrumPatternCommand = new RelayCommand(DeleteDrumPattern, () => CanDeleteDrumPattern);
-        ClearDrumGridCommand = new RelayCommand(() => { Drums.ClearGrid(); RebuildDrumGrid(); });
+        ClearDrumGridCommand = new RelayCommand(() => { Array.Clear(EditSection.Grid); RebuildDrumGrid(); });
         LoadDrumLoopCommand = new RelayCommand(LoadDrumLoop);
         ClearDrumLoopCommand = new RelayCommand(() => Drums.ClearLoop());
+        AddSectionCommand = new RelayCommand(AddSection);
+        RemoveSectionCommand = new RelayCommand(p => RemoveSection(p as SongSectionVM));
+        MoveSectionLeftCommand = new RelayCommand(p => MoveSection(p as SongSectionVM, -1));
+        MoveSectionRightCommand = new RelayCommand(p => MoveSection(p as SongSectionVM, +1));
+        PlayFromSectionCommand = new RelayCommand(p => { if (p is SongSectionVM s) { int i = SongSections.IndexOf(s); if (i >= 0) { Drums.PlayFrom(i); Raise(nameof(DrumsPlaying)); Raise(nameof(DrumsButtonText)); } } });
+        SaveSongCommand = new RelayCommand(SaveSong);
+        DeleteSongCommand = new RelayCommand(DeleteSong, () => CanDeleteSong);
+        NewSongCommand = new RelayCommand(() => { _selectedSong = null; Raise(nameof(SelectedSong)); Raise(nameof(CanDeleteSong)); SongSections.Clear(); SyncSongSections(); NewSongName = "Mi canción"; Status = "Canción vacía: añade secciones con el botón + Sección."; });
         ReloadDrumPatterns();
+        ReloadSongs();
         _loadingDrumPattern = true;
         SelectedDrumPattern = DrumPatterns.FirstOrDefault();
         _loadingDrumPattern = false;

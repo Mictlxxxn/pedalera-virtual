@@ -20,6 +20,7 @@ public partial class MainWindow : Window
         DataContext = _vm;
         Loaded += (_, _) =>
         {
+            if (App.ShowSongDemo) _vm.SelectedSong = _vm.Songs.FirstOrDefault();
             if (App.StartWithDemo) _vm.DemoEnabled = true;
             if (App.AutoStart && !_vm.IsRunning) _vm.StartStopCommand.Execute(null);
         };

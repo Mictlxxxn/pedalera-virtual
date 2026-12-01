@@ -11,6 +11,8 @@ public partial class App : Application
     public static bool StartWithDemo { get; private set; }
     public static bool AutoStart { get; private set; }
     public static string? ScreenshotPath { get; private set; }
+    /// <summary>--cancion: abre con la primera canción de demostración cargada (para capturas).</summary>
+    public static bool ShowSongDemo { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -30,6 +32,7 @@ public partial class App : Application
         }
         int sc = Array.IndexOf(args, "--screenshot");
         if (sc >= 0) ScreenshotPath = sc + 1 < args.Length ? args[sc + 1] : "captura.png";
+        ShowSongDemo = args.Contains("--cancion");
         StartWithDemo = args.Contains("--demo");
         AutoStart = args.Contains("--autostart") || StartWithDemo;
 

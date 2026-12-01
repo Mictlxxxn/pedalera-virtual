@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using PedaleraVirtual.Audio;
 
 namespace PedaleraVirtual.UI;
 
@@ -57,6 +58,42 @@ public sealed class DrumCell : INotifyPropertyChanged
         get => _isCurrent;
         set { if (_isCurrent == value) return; _isCurrent = value; Raise(nameof(IsCurrent)); }
     }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
+}
+
+/// <summary>Una sección de la canción tal como se muestra en la tira de secciones.</summary>
+public sealed class SongSectionVM : INotifyPropertyChanged
+{
+    private bool _isPlaying;
+
+    public SongSectionVM(DrumSection section) { Section = section; }
+
+    public DrumSection Section { get; }
+
+    public string Name
+    {
+        get => Section.Name;
+        set { if (Section.Name == value) return; Section.Name = value; Raise(nameof(Name)); }
+    }
+
+    public int Repeats
+    {
+        get => Section.Repeats;
+        set { value = Math.Clamp(value, 1, 64); if (Section.Repeats == value) return; Section.Repeats = value; Raise(nameof(Repeats)); Raise(nameof(Summary)); }
+    }
+
+    public string PatternName => Section.PatternName;
+    public string Summary => $"{Section.PatternName} · {Section.Bars} {(Section.Bars == 1 ? "compás" : "compases")} × {Section.Repeats}";
+
+    public bool IsPlaying
+    {
+        get => _isPlaying;
+        set { if (_isPlaying == value) return; _isPlaying = value; Raise(nameof(IsPlaying)); }
+    }
+
+    public void RefreshPattern() { Raise(nameof(PatternName)); Raise(nameof(Summary)); }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Raise(string n) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));

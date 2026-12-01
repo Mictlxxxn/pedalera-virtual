@@ -353,6 +353,8 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="BATERÍA" Style="{StaticResource SectionTitle}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                    <ComboBox Width="150" ItemsSource="{Binding DrumModeOptions}" SelectedIndex="{Binding DrumModeIndex}" Margin="0,0,10,0"
+                                              ToolTip="Ritmo en bucle: repite la rejilla. Canción: encadena secciones con repeticiones."/>
                                     <Button Content="{Binding DrumsButtonText}" Command="{Binding ToggleDrumsCommand}" MinWidth="96" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="13" Margin="0,0,10,0"
                                             ToolTip="Toca o para la batería. Se mezcla en la salida y no pasa por los efectos.">
                                         <Button.Style>
@@ -412,6 +414,102 @@
                                     </StackPanel>
                                 </WrapPanel>
                             </Grid>
+
+                            <!-- canción por secciones -->
+                            <Border Visibility="{Binding IsSongMode, Converter={StaticResource BoolToVis}}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                                <StackPanel>
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock Text="CANCIÓN" Style="{StaticResource SectionTitle}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                        <ComboBox Width="210" ItemsSource="{Binding Songs}" SelectedItem="{Binding SelectedSong}" Margin="0,0,8,4" ToolTip="Canciones de demostración y tus canciones guardadas">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}"/>
+                                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Dim}" FontSize="10"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Content="Nueva" Command="{Binding NewSongCommand}" Padding="8,4" Margin="0,0,6,4" ToolTip="Empezar una canción vacía"/>
+                                        <Button Content="+ Sección" Command="{Binding AddSectionCommand}" Style="{StaticResource AccentButton}" Padding="10,4" Margin="0,0,6,4"
+                                                ToolTip="Añade una sección con el ritmo seleccionado arriba. Luego puedes cambiarle el nombre, las repeticiones y el ritmo."/>
+                                        <CheckBox Content="Repetir canción" IsChecked="{Binding LoopSong}" Margin="4,0,12,4" VerticalAlignment="Center" ToolTip="Si está apagado, la batería se detiene al terminar la última sección"/>
+                                        <TextBox Text="{Binding NewSongName, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,0,6,4" ToolTip="Nombre con el que se guardará la canción"/>
+                                        <Button Content="Guardar canción" Command="{Binding SaveSongCommand}" Padding="8,4" Margin="0,0,6,4"/>
+                                        <Button Content="Eliminar" Command="{Binding DeleteSongCommand}" Padding="8,4" Margin="0,0,12,4"/>
+                                        <TextBlock Text="{Binding SongStatus}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,0,4"/>
+                                    </WrapPanel>
+                                    <!-- tira de secciones -->
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,4,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ListBox ItemsSource="{Binding SongSections}" SelectedItem="{Binding SelectedSection}" BorderThickness="0" Padding="0" Background="Transparent"
+                                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                                                <ListBox.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                </ListBox.ItemsPanel>
+                                                <ListBox.ItemContainerStyle>
+                                                    <Style TargetType="ListBoxItem">
+                                                        <Setter Property="Padding" Value="0"/>
+                                                        <Setter Property="Margin" Value="0,0,6,0"/>
+                                                        <Setter Property="Template">
+                                                            <Setter.Value>
+                                                                <ControlTemplate TargetType="ListBoxItem">
+                                                                    <Border x:Name="bd" Background="#141517" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="3" Padding="8,6" Width="190">
+                                                                        <ContentPresenter/>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                                            <Setter TargetName="bd" Property="Background" Value="#2A1214"/>
+                                                                        </DataTrigger>
+                                                                        <Trigger Property="IsSelected" Value="True">
+                                                                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource BorderLight}"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Setter.Value>
+                                                        </Setter>
+                                                    </Style>
+                                                </ListBox.ItemContainerStyle>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel>
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="12" Padding="4,2" ToolTip="Nombre de la sección (intro, verso, coro…)"/>
+                                                                <TextBlock Grid.Column="1" Text="×" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="6,0,2,0"/>
+                                                                <TextBox Grid.Column="2" Text="{Binding Repeats, UpdateSourceTrigger=PropertyChanged}" Width="34" FontSize="12" Padding="4,2" TextAlignment="Center" ToolTip="Repeticiones"/>
+                                                            </Grid>
+                                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Dim}" FontSize="10" Margin="2,4,0,4"/>
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Button Content="▶" Style="{StaticResource IconButton}" Padding="6,1" ToolTip="Tocar desde esta sección"
+                                                                        Command="{Binding DataContext.PlayFromSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                <Button Content="◀" Style="{StaticResource IconButton}" Padding="6,1" Margin="4,0,0,0" ToolTip="Mover antes"
+                                                                        Command="{Binding DataContext.MoveSectionLeftCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                <Button Content="▶" Style="{StaticResource IconButton}" Padding="6,1" Margin="4,0,0,0" ToolTip="Mover después"
+                                                                        Command="{Binding DataContext.MoveSectionRightCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                <Button Content="✕" Style="{StaticResource IconButton}" Padding="6,1" Margin="4,0,0,0" ToolTip="Quitar sección"
+                                                                        Command="{Binding DataContext.RemoveSectionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                            <Border Width="190" Padding="10" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="3"
+                                                    Visibility="{Binding SongSections.Count, Converter={x:Static ui:ZeroToVisibilityConverter.Instance}}">
+                                                <TextBlock Text="Sin secciones. Elige un ritmo arriba y pulsa + Sección, o carga una canción de demostración." Style="{StaticResource Dim}" TextWrapping="Wrap"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                    <TextBlock Text="La rejilla de abajo edita la sección seleccionada. El ritmo elegido arriba se aplica a esa sección." Style="{StaticResource Dim}" FontSize="10" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
 
                             <!-- rejilla de pasos -->
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,8,0,0" Visibility="{Binding DrumsExpanded, Converter={StaticResource BoolToVis}}">

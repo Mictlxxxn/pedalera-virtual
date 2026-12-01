@@ -37,8 +37,107 @@ public sealed class DrumPattern
     };
 }
 
+/// <summary>Una sección de canción guardada: nombre, repeticiones y su patrón embebido.</summary>
+public sealed class DrumSongSection
+{
+    public string Name { get; set; } = "Sección";
+    public int Repeats { get; set; } = 4;
+    public DrumPattern Pattern { get; set; } = new();
+}
+
+/// <summary>Canción: lista de secciones con repeticiones, tempo propio y bucle opcional.</summary>
+public sealed class DrumSong
+{
+    public string Name { get; set; } = "Nueva canción";
+    public float Bpm { get; set; } = 120;
+    public float Swing { get; set; }
+    public bool Loop { get; set; } = true;
+    public List<DrumSongSection> Sections { get; set; } = new();
+
+    [JsonIgnore] public bool IsFactory { get; set; }
+    [JsonIgnore] public string? FilePath { get; set; }
+    [JsonIgnore] public string Subtitle => $"{Sections.Count} secciones · {Bpm:0} BPM · {Sections.Sum(s => s.Repeats * s.Pattern.Bars)} compases";
+    public override string ToString() => Name;
+}
+
 public static class DrumLibrary
 {
+    public static string SongsFolder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PedaleraVirtual", "Canciones");
+
+    private static DrumPattern Pat(string name) => Factory.First(p => p.Name == name).Clone();
+
+    private static DrumSong Song(string name, float bpm, params (string section, string pattern, int repeats)[] parts)
+    {
+        var s = new DrumSong { Name = name, Bpm = bpm, IsFactory = true, Loop = false };
+        foreach (var (section, pattern, repeats) in parts)
+            s.Sections.Add(new DrumSongSection { Name = section, Repeats = repeats, Pattern = Pat(pattern) });
+        return s;
+    }
+
+    public static readonly IReadOnlyList<DrumSong> FactorySongs = new List<DrumSong>
+    {
+        Song("Canción rock (demo)", 118,
+            ("Intro", "Solo hi-hat (práctica)", 2),
+            ("Verso", "Rock básico", 4),
+            ("Coro", "Rock pesado", 4),
+            ("Verso 2", "Rock básico", 4),
+            ("Coro 2", "Rock pesado", 4),
+            ("Puente", "Half-time pesado", 2),
+            ("Coro final", "Rock con relleno (4 compases)", 2)),
+
+        Song("Canción metal (demo)", 150,
+            ("Intro", "Breakdown", 2),
+            ("Verso", "Groove metal", 4),
+            ("Pre-coro", "Thrash (skank)", 2),
+            ("Coro", "Metal doble bombo", 4),
+            ("Verso 2", "Groove metal", 4),
+            ("Coro 2", "Metal doble bombo", 4),
+            ("Breakdown", "Breakdown", 4),
+            ("Final", "Blast beat", 4)),
+
+        Song("Blues de 12 compases (demo)", 96,
+            ("Ciclo", "Blues shuffle", 6)),
+    };
+
+    public static List<DrumSong> LoadUserSongs()
+    {
+        var list = new List<DrumSong>();
+        try
+        {
+            Directory.CreateDirectory(SongsFolder);
+            foreach (var f in Directory.EnumerateFiles(SongsFolder, "*.json").OrderBy(x => x))
+            {
+                try
+                {
+                    var s = JsonSerializer.Deserialize<DrumSong>(File.ReadAllText(f), JsonOpts);
+                    if (s == null) continue;
+                    s.FilePath = f; s.IsFactory = false;
+                    list.Add(s);
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    public static DrumSong SaveUserSong(DrumSong s)
+    {
+        Directory.CreateDirectory(SongsFolder);
+        s.IsFactory = false;
+        var safe = string.Concat(s.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c)).Trim();
+        if (safe.Length == 0) safe = "cancion";
+        s.FilePath ??= Path.Combine(SongsFolder, safe + ".json");
+        File.WriteAllText(s.FilePath, JsonSerializer.Serialize(s, JsonOpts));
+        return s;
+    }
+
+    public static void DeleteUserSong(DrumSong s)
+    {
+        if (s.IsFactory || s.FilePath == null) return;
+        try { File.Delete(s.FilePath); } catch { }
+    }
+
     public static readonly string[] TrackIds = { "kick", "snare", "hhc", "hho", "tomh", "toml", "crash", "ride" };
     public static readonly string[] TrackNames = { "Bombo", "Caja", "Hi-hat", "Hi-hat ab.", "Tom agudo", "Tom grave", "Crash", "Ride" };
 

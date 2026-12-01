@@ -143,6 +143,27 @@ public static class SelfTest
             bool ok = nan == 0 && peak > 0.1f && peak <= 1f && Math.Abs(dm.CurrentStep - expectedStep) <= 1;
             if (!ok) failures++;
             sb.AppendLine($"  Rock básico 4 s → pico {peak:0.00}, RMS {Math.Sqrt(sq / Math.Max(1, n)):0.000}, NaN {nan}, paso actual {dm.CurrentStep} (esperado ≈{expectedStep})  {(ok ? "OK" : "FALLO")}");
+
+            // Modo canción: 2 secciones de 1 compás × 2 repeticiones a 120 BPM = 8 s; sin bucle debe parar sola.
+            var song = new DrumMachine(new Parameter("bpm", "Tempo", 40, 240, 120, "BPM"));
+            song.Prepare(fs);
+            var secA = new DrumSection { Name = "A", Repeats = 2 }; secA.LoadPattern(DrumLibrary.Factory.First(p => p.Name == "Bombo y caja (práctica)"));
+            var secB = new DrumSection { Name = "B", Repeats = 2 }; secB.LoadPattern(DrumLibrary.Factory.First(p => p.Name == "Solo hi-hat (práctica)"));
+            song.SetSongSections(new[] { secA, secB });
+            song.SongMode = true; song.LoopSong = false;
+            song.Playing = true;
+            int secAt3s = -9, blocksTotal = (int)(9f * fs / block), stoppedAt = -1;
+            for (int bi = 0; bi < blocksTotal; bi++)
+            {
+                song.Generate(tmp);
+                if (bi == (int)(3f * fs / block)) secAt3s = song.CurrentSection;
+                if (!song.Playing && stoppedAt < 0) stoppedAt = bi;
+            }
+            double stopSec = stoppedAt < 0 ? -1 : stoppedAt * block / (double)fs;
+            bool okSong = secAt3s == 0 && stoppedAt > 0 && Math.Abs(stopSec - 8.0) < 0.3;
+            if (!okSong) failures++;
+            sb.AppendLine($"  Canción A×2 + B×2 a 120 BPM → sección a los 3 s = {secAt3s} (esperada 0), paró a los {stopSec:0.00} s (esperado 8.00)  {(okSong ? "OK" : "FALLO")}");
+            sb.AppendLine($"  {DrumLibrary.FactorySongs.Count} canciones de demostración: {string.Join(", ", DrumLibrary.FactorySongs.Select(s => $"{s.Name} ({s.Sections.Count} secciones)"))}");
         }
 
         sb.AppendLine();
