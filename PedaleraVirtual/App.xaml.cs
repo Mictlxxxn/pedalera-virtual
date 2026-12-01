@@ -49,7 +49,7 @@ public partial class App : Application
             Shutdown(3);
             return;
         }
-        MessageBox.Show("Se produjo un error inesperado:\n\n" + e.Exception.Message, "Pedalera Virtual", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show("Se produjo un error inesperado:\n\n" + e.Exception.Message, "Mictlxn Guitar Amp", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }
 }

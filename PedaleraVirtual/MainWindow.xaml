@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:PedaleraVirtual.UI"
         xmlns:dsp="clr-namespace:PedaleraVirtual.Dsp"
-        Title="Pedalera Virtual"
+        Title="Mictlxn Guitar Amp"
         Height="860" Width="1480" MinHeight="700" MinWidth="1100"
         Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
@@ -111,7 +111,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
                     <Rectangle Width="3" Height="30" Fill="{StaticResource Accent}" Margin="0,0,10,0"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="PEDALERA VIRTUAL" Style="{StaticResource Head}" FontSize="19" Foreground="White" Margin="0,0,0,-2"/>
+                        <TextBlock Text="MICTLXN GUITAR AMP" Style="{StaticResource Head}" FontSize="19" Foreground="White" Margin="0,0,0,-2"/>
                         <TextBlock Text="{Binding CurrentPresetName}" Style="{StaticResource Dim}" FontSize="10.5"/>
                     </StackPanel>
                 </StackPanel>
@@ -260,7 +260,7 @@
                                     <TextBlock Text="GRABADOR" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                                     <StackPanel Orientation="Horizontal">
                                         <Button Command="{Binding ToggleRecordCommand}" Content="{Binding RecordText}" MinWidth="118" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="12.5"
-                                                ToolTip="Graba a WAV de 24 bits en Documentos\Pedalera Virtual\Grabaciones. Guarda la señal procesada y, si está marcado, también la limpia.">
+                                                ToolTip="Graba a WAV de 24 bits en Documentos\Mictlxn Guitar Amp\Grabaciones. Guarda la señal procesada y, si está marcado, también la limpia.">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                                     <Setter Property="Background" Value="#1A0D0E"/>

@@ -129,7 +129,7 @@ jobs:
         shell: pwsh
         run: |
           $args = @("pack", "-u", "PedaleraVirtual", "-v", "${{ steps.ver.outputs.version }}", "-p", "build/publish",
-                    "-e", "PedaleraVirtual.exe", "--packTitle", "Pedalera Virtual", "--packAuthors", "Pedalera Virtual",
+                    "-e", "PedaleraVirtual.exe", "--packTitle", "Mictlxn Guitar Amp", "--packAuthors", "Mictlxn",
                     "-i", "PedaleraVirtual/icono.ico", "-o", "Releases", "--shortcuts", "Desktop,StartMenu", "--releaseNotes", "notas.md")
           if ($env:SIGNING_ACCOUNT) {
             @{ Endpoint = $env:SIGNING_ENDPOINT; CodeSigningAccountName = $env:SIGNING_ACCOUNT; CertificateProfileName = $env:SIGNING_PROFILE } |
@@ -170,4 +170,4 @@ jobs:
 
       - name: Publicar release en GitHub
         if: steps.ver.outputs.publicar == 'true'
-        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --publish --releaseName "Pedalera Virtual v${{ steps.ver.outputs.version }}" --tag ${{ github.ref_name }} -o Releases
+        run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --publish --releaseName "Mictlxn Guitar Amp v${{ steps.ver.outputs.version }}" --tag ${{ github.ref_name }} -o Releases

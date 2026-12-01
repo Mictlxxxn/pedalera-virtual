@@ -23,7 +23,7 @@ public sealed class Recorder : INotifyPropertyChanged, IDisposable
     private int _fs = 48000;
     private int _dropped;
 
-    public string Folder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Pedalera Virtual", "Grabaciones");
+    public string Folder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Mictlxn Guitar Amp", "Grabaciones");
 
     public bool IsRecording => _recording;
     /// <summary>Guardar también la guitarra sin efectos.</summary>

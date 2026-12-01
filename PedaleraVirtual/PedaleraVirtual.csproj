@@ -13,9 +13,9 @@
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.5.0</Version>
-    <Product>Pedalera Virtual</Product>
-    <Company>Pedalera Virtual</Company>
+    <Version>1.6.0</Version>
+    <Product>Mictlxn Guitar Amp</Product>
+    <Company>Mictlxn</Company>
     <ApplicationIcon>icono.ico</ApplicationIcon>
   </PropertyGroup>
 

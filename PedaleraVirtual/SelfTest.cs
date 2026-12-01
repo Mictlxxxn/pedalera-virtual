@@ -22,7 +22,7 @@ public static class SelfTest
         const float seconds = 4f;
         int failures = 0;
 
-        sb.AppendLine($"Autoprueba Pedalera Virtual — {DateTime.Now:yyyy-MM-dd HH:mm}");
+        sb.AppendLine($"Autoprueba Mictlxn Guitar Amp — {DateTime.Now:yyyy-MM-dd HH:mm}");
         sb.AppendLine($"fs={fs} Hz, bloque={block}, duración={seconds}s por caso");
         sb.AppendLine();
         sb.AppendLine($"{"Preset",-34} {"PicoIn",7} {"PicoOut",8} {"RMSout",8} {"NaN",4} {"CPU%",6}  Estado");

@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Publica una versión nueva de Pedalera Virtual.
+  Publica una versión nueva de Mictlxn Guitar Amp.
 
 .DESCRIPTION
   Modo normal (recomendado): sube los cambios y crea la etiqueta vX.Y.Z en GitHub. GitHub Actions compila,
@@ -66,7 +66,7 @@ Write-Host "==> Empaquetando con Velopack..." -ForegroundColor Cyan
 $notasFile = Join-Path $raiz "build\notas.md"
 Set-Content -Path $notasFile -Value $Notas -Encoding utf8
 $argsVpk = @("pack", "-u", "PedaleraVirtual", "-v", $Version, "-p", $publish, "-e", "PedaleraVirtual.exe",
-             "--packTitle", "Pedalera Virtual", "--packAuthors", "Pedalera Virtual", "-o", $releases,
+             "--packTitle", "Mictlxn Guitar Amp", "--packAuthors", "Mictlxn", "-o", $releases,
              "--shortcuts", "Desktop,StartMenu", "--releaseNotes", $notasFile)
 $icono = Join-Path $proyecto "icono.ico"
 if (Test-Path $icono) { $argsVpk += @("-i", $icono) }
@@ -93,7 +93,7 @@ if ($Subir) {
     Write-Host "==> Publicando release $tag en GitHub ($Repo)..." -ForegroundColor Cyan
     $token = (gh auth token)
     if (-not $token) { throw "GitHub CLI no está autenticado. Ejecuta: gh auth login" }
-    & vpk upload github --repoUrl "https://github.com/$Repo" --token $token --publish --releaseName "Pedalera Virtual v$Version" --tag $tag -o $releases
+    & vpk upload github --repoUrl "https://github.com/$Repo" --token $token --publish --releaseName "Mictlxn Guitar Amp v$Version" --tag $tag -o $releases
     if ($LASTEXITCODE -ne 0) { throw "Falló la subida a GitHub." }
     Write-Host "Release publicada: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green
 }

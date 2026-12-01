@@ -1,4 +1,4 @@
-# Firma de código de Pedalera Virtual
+# Firma de código de Mictlxn Guitar Amp
 
 Windows confía más en los programas firmados con un certificado de código. Sin firma, Smart App Control y
 SmartScreen pueden bloquear el instalador en PCs nuevas o de empresa. Este documento explica las rutas

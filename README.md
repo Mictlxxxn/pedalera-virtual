@@ -1,4 +1,4 @@
-# Pedalera Virtual
+# Mictlxn Guitar Amp
 
 Emulador de pedalera, amplificadores y microfoneo para guitarra eléctrica en Windows.
 Aplicación de escritorio nativa en C# (.NET 9, WPF, NAudio) con procesamiento en tiempo real.
@@ -71,7 +71,7 @@ ASIO4ALL para usar la tarjeta Realtek con ASIO.
   Pantera, Nirvana, U2, The Police, Santana, Radiohead y más), con buscador por artista, canción o estilo.
   Tus propios presets se guardan en `%AppData%\PedaleraVirtual\Presets`.
 - **Afinador cromático**, medidores de entrada y salida, riff de demostración sintetizado y reproducción de pistas DI.
-- **Grabador** a WAV de 24 bits en `Documentos\Pedalera Virtual\Grabaciones`: guarda la señal procesada y, en un segundo
+- **Grabador** a WAV de 24 bits en `Documentos\Mictlxn Guitar Amp\Grabaciones`: guarda la señal procesada y, en un segundo
   archivo, la señal limpia para reprocesarla después con otro sonido. La escritura va en un hilo aparte para no cortar el audio.
 - **Metrónomo** con tap tempo, compás de 2/4, 3/4, 4/4 o 6/8, acento en el primer tiempo, tres sonidos e indicador visual.
   El clic se mezcla en la salida pero no entra en las grabaciones.
