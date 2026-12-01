@@ -353,7 +353,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="BATERÍA" Style="{StaticResource SectionTitle}" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                                    <ComboBox Width="150" ItemsSource="{Binding DrumModeOptions}" SelectedIndex="{Binding DrumModeIndex}" Margin="0,0,10,0"
+                                    <ComboBox Width="128" ItemsSource="{Binding DrumModeOptions}" SelectedIndex="{Binding DrumModeIndex}" Margin="0,0,8,0"
                                               ToolTip="Ritmo en bucle: repite la rejilla. Canción: encadena secciones con repeticiones."/>
                                     <Button Content="{Binding DrumsButtonText}" Command="{Binding ToggleDrumsCommand}" MinWidth="96" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="13" Margin="0,0,10,0"
                                             ToolTip="Toca o para la batería. Se mezcla en la salida y no pasa por los efectos.">
@@ -369,7 +369,7 @@
                                             </Style>
                                         </Button.Style>
                                     </Button>
-                                    <ComboBox Width="230" ItemsSource="{Binding DrumPatternsView}" SelectedItem="{Binding SelectedDrumPattern}" Margin="0,0,10,0" ToolTip="Ritmos de fábrica por género y tus ritmos guardados">
+                                    <ComboBox Width="196" ItemsSource="{Binding DrumPatternsView}" SelectedItem="{Binding SelectedDrumPattern}" Margin="0,0,8,0" ToolTip="Ritmos de fábrica por género y tus ritmos guardados">
                                         <ComboBox.GroupStyle>
                                             <GroupStyle>
                                                 <GroupStyle.HeaderTemplate>
@@ -401,7 +401,7 @@
                                 </StackPanel>
                                 <WrapPanel Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0">
                                     <StackPanel Orientation="Horizontal" Margin="0,2">
-                                        <TextBox Text="{Binding NewDrumName, UpdateSourceTrigger=PropertyChanged}" Width="140" ToolTip="Nombre con el que se guardará el ritmo de la rejilla"/>
+                                        <TextBox Text="{Binding NewDrumName, UpdateSourceTrigger=PropertyChanged}" Width="120" ToolTip="Nombre con el que se guardará el ritmo de la rejilla"/>
                                         <Button Content="Guardar" Command="{Binding SaveDrumPatternCommand}" Margin="6,0,0,0" Padding="8,4" ToolTip="Guarda la rejilla como ritmo tuyo"/>
                                         <Button Content="Eliminar" Command="{Binding DeleteDrumPatternCommand}" Margin="6,0,0,0" Padding="8,4"/>
                                         <Button Content="Limpiar" Command="{Binding ClearDrumGridCommand}" Margin="6,0,0,0" Padding="8,4" ToolTip="Vacía la rejilla para crear un ritmo desde cero"/>
