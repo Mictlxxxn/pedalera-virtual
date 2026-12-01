@@ -1,0 +1,11 @@
+# Compilación
+bin/
+obj/
+build/
+.vs/
+*.user
+*.suo
+
+# Paquetes generados (se publican como releases de GitHub)
+Releases/
+Ejecutable/
