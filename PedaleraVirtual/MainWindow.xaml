@@ -147,6 +147,18 @@
                     <Button Content="↻" ToolTip="Volver a buscar dispositivos" Command="{Binding RefreshDevicesCommand}" VerticalAlignment="Bottom" Margin="0,0,6,0" Padding="8,4"/>
                     <Button Content="Panel ASIO" Command="{Binding AsioPanelCommand}" VerticalAlignment="Bottom" Margin="0,0,6,0" Visibility="{Binding IsAsio, Converter={StaticResource BoolToVis}}"/>
                     <Button Content="{Binding StartStopText}" Command="{Binding StartStopCommand}" Style="{StaticResource AccentButton}" VerticalAlignment="Bottom" MinWidth="124" FontFamily="{StaticResource HeadFont}" FontSize="13"/>
+
+                    <!-- fuente de prueba (sin guitarra) -->
+                    <StackPanel Margin="18,0,0,0">
+                        <TextBlock Text="FUENTE DE PRUEBA" Style="{StaticResource FieldLabel}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Content="Riff demo" IsChecked="{Binding DemoEnabled}" Margin="0,0,6,0" Padding="8,4"
+                                          ToolTip="Reproduce una guitarra sintetizada en bucle por la cadena, para probar sonidos sin conectar nada. La entrada de la tarjeta se ignora mientras está activo."/>
+                            <Button Content="Cargar DI…" Command="{Binding LoadDiCommand}" Margin="0,0,6,0" Padding="8,4"
+                                    ToolTip="Carga un WAV/MP3 de guitarra grabada sin efectos y la reproduce en bucle por la cadena."/>
+                            <ToggleButton Content="{Binding DiText}" IsChecked="{Binding DiEnabled}" IsEnabled="{Binding HasDi}" Padding="8,4" ToolTip="Activar / desactivar la pista DI" MaxWidth="150"/>
+                        </StackPanel>
+                    </StackPanel>
                 </WrapPanel>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0" MinWidth="200">
@@ -242,20 +254,8 @@
                             <!-- bloques centrales: se reacomodan en pantallas estrechas -->
                             <WrapPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
 
-                            <!-- fuente de prueba -->
-                            <StackPanel VerticalAlignment="Center" Margin="4,4" MinWidth="200">
-                                <TextBlock Text="FUENTE DE PRUEBA" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
-                                <WrapPanel>
-                                    <ToggleButton Content="Riff demo" IsChecked="{Binding DemoEnabled}" Margin="0,0,6,4"
-                                                  ToolTip="Reproduce una guitarra sintetizada en bucle por la cadena, para probar sonidos sin conectar nada. La entrada de la tarjeta se ignora mientras está activo."/>
-                                    <Button Content="Cargar DI…" Command="{Binding LoadDiCommand}" Margin="0,0,6,4"
-                                            ToolTip="Carga un WAV/MP3 de guitarra grabada sin efectos y la reproduce en bucle por la cadena."/>
-                                    <ToggleButton Content="{Binding DiText}" IsChecked="{Binding DiEnabled}" IsEnabled="{Binding HasDi}" Margin="0,0,6,4" ToolTip="Activar / desactivar la pista DI" MaxWidth="160"/>
-                                </WrapPanel>
-                            </StackPanel>
-
                             <!-- grabador -->
-                            <Border BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0" Padding="12,0" Margin="4,4">
+                            <Border Padding="8,0,12,0" Margin="4,4">
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="GRABADOR" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                                     <StackPanel Orientation="Horizontal">
