@@ -37,6 +37,9 @@ public sealed class AudioEngine : IDisposable
     public SignalChain Chain { get; } = new();
     public DemoRiff Demo { get; } = new();
     public Tuner Tuner { get; } = new();
+    public Recorder Recorder { get; } = new();
+    public Metronome Metronome { get; } = new();
+    private float[] _dryCopy = new float[4096];
 
     private volatile bool _useDemo;
     private volatile float[]? _diLoop;
@@ -144,6 +147,7 @@ public sealed class AudioEngine : IDisposable
     public void Stop()
     {
         IsRunning = false;
+        Recorder.Stop();
         try { _capture?.StopRecording(); } catch { }
         try { _output?.Stop(); } catch { }
         try { _asio?.Stop(); } catch { }
@@ -163,6 +167,7 @@ public sealed class AudioEngine : IDisposable
         Chain.Prepare(sampleRate);
         Demo.Prepare(sampleRate);
         Tuner.Prepare(sampleRate);
+        Metronome.Prepare(sampleRate);
         if (rateChanged && DiFilePath != null && File.Exists(DiFilePath))
         {
             try { _diLoop = WavLoader.LoadMono(DiFilePath, sampleRate, 60f); } catch { }
@@ -374,7 +379,15 @@ public sealed class AudioEngine : IDisposable
         }
 
         Tuner.Feed(mono);
+        bool rec = Recorder.IsRecording;
+        if (rec)
+        {
+            if (_dryCopy.Length < frames) _dryCopy = new float[frames];
+            mono.CopyTo(_dryCopy);
+        }
         Chain.Process(mono);
+        if (rec) Recorder.Feed(_dryCopy.AsSpan(0, frames), mono);
+        Metronome.Mix(mono);
 
         Interlocked.Add(ref _processedTicks, Stopwatch.GetTimestamp() - t0);
         Interlocked.Add(ref _processedSamples, frames);

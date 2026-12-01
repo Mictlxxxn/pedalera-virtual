@@ -1,24 +1,54 @@
 ﻿<#
 .SYNOPSIS
-  Genera el instalador de Pedalera Virtual y, opcionalmente, publica la release en GitHub.
+  Publica una versión nueva de Pedalera Virtual.
+
+.DESCRIPTION
+  Modo normal (recomendado): sube los cambios y crea la etiqueta vX.Y.Z en GitHub. GitHub Actions compila,
+  ejecuta la autoprueba, empaqueta con Velopack y publica la release. Las apps instaladas se actualizan solas.
+  No hace falta compilar ni ejecutar nada en esta PC.
+
+  Modo -Local: compila y empaqueta aquí (requiere .NET 9 SDK y vpk) y, con -Subir, publica desde esta PC.
 
 .EXAMPLE
-  .\publicar.ps1 -Version 1.0.1
-  .\publicar.ps1 -Version 1.0.1 -Subir -Notas "Nuevo pedal octavador"
-
-.NOTES
-  Requiere: .NET 9 SDK, la herramienta vpk (dotnet tool install -g vpk) y, para -Subir, GitHub CLI autenticado (gh auth login).
-  La app instalada en otros equipos detectará la nueva versión sola y la aplicará al reiniciar.
+  .\publicar.ps1 -Version 1.1.0 -Notas "Grabador y metrónomo"
+  .\publicar.ps1 -Version 1.1.0 -Local -Subir -Notas "Grabador y metrónomo"
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Version,
-    [switch]$Subir,
     [string]$Notas = "",
+    [switch]$Local,
+    [switch]$Subir,
     [string]$Repo = "Mictlxxxn/pedalera-virtual"
 )
 
 $ErrorActionPreference = "Stop"
 $raiz = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $raiz
+if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "La versión debe tener el formato X.Y.Z (por ejemplo 1.1.0)." }
+$tag = "v$Version"
+if (-not $Notas) { $Notas = "Versión $Version" }
+
+if (-not $Local) {
+    Write-Host "==> Publicando $tag a través de GitHub Actions..." -ForegroundColor Cyan
+    $pendientes = git status --porcelain
+    if ($pendientes) {
+        Write-Host "Hay cambios sin confirmar; se incluyen en esta versión." -ForegroundColor Yellow
+        git add -A
+        git commit -m "Versión $Version`n`n$Notas"
+    }
+    if (git tag -l $tag) { throw "La etiqueta $tag ya existe. Usa un número de versión mayor." }
+    git tag -a $tag -m $Notas
+    git push origin main
+    git push origin $tag
+    Write-Host ""
+    Write-Host "Etiqueta $tag subida. GitHub Actions está compilando y publicando la release:" -ForegroundColor Green
+    Write-Host "   https://github.com/$Repo/actions" -ForegroundColor Yellow
+    Write-Host "En unos minutos aparecerá en https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Yellow
+    Write-Host "Puedes seguirla con:  gh run watch --repo $Repo" -ForegroundColor DarkGray
+    return
+}
+
+# ---------------- Modo local ----------------
 $proyecto = Join-Path $raiz "PedaleraVirtual"
 $publish = Join-Path $raiz "build\publish"
 $releases = Join-Path $raiz "Releases"
@@ -30,32 +60,26 @@ dotnet publish $proyecto -c Release -r win-x64 --self-contained true -o $publish
 if ($LASTEXITCODE -ne 0) { throw "Falló la compilación." }
 
 Write-Host "==> Empaquetando con Velopack..." -ForegroundColor Cyan
-$icono = Join-Path $proyecto "icono.ico"
+$notasFile = Join-Path $raiz "build\notas.md"
+Set-Content -Path $notasFile -Value $Notas -Encoding utf8
 $argsVpk = @("pack", "-u", "PedaleraVirtual", "-v", $Version, "-p", $publish, "-e", "PedaleraVirtual.exe",
-             "--packTitle", "Pedalera Virtual", "--packAuthors", "Pedalera Virtual", "-o", $releases, "--shortcuts", "Desktop,StartMenu")
+             "--packTitle", "Pedalera Virtual", "--packAuthors", "Pedalera Virtual", "-o", $releases,
+             "--shortcuts", "Desktop,StartMenu", "--releaseNotes", $notasFile)
+$icono = Join-Path $proyecto "icono.ico"
 if (Test-Path $icono) { $argsVpk += @("-i", $icono) }
-if ($Notas) {
-    $notasFile = Join-Path $raiz "build\notas.md"
-    Set-Content -Path $notasFile -Value $Notas -Encoding utf8
-    $argsVpk += @("--releaseNotes", $notasFile)
-}
 & vpk @argsVpk
 if ($LASTEXITCODE -ne 0) { throw "Falló vpk pack." }
 
 Write-Host ""
 Write-Host "Archivos generados en $releases :" -ForegroundColor Green
 Get-ChildItem $releases | ForEach-Object { Write-Host ("   {0,-45} {1,10:N0} KB" -f $_.Name, ($_.Length / 1KB)) }
-Write-Host ""
-Write-Host "   PedaleraVirtual-win-Setup.exe   -> instalador para otro PC (no necesita .NET)" -ForegroundColor Yellow
-Write-Host "   PedaleraVirtual-win-Portable.zip -> versión portable sin instalación (sin auto-actualización)" -ForegroundColor Yellow
 
 if ($Subir) {
     Write-Host ""
-    Write-Host "==> Publicando release v$Version en GitHub ($Repo)..." -ForegroundColor Cyan
+    Write-Host "==> Publicando release $tag en GitHub ($Repo)..." -ForegroundColor Cyan
     $token = (gh auth token)
     if (-not $token) { throw "GitHub CLI no está autenticado. Ejecuta: gh auth login" }
-    & vpk upload github --repoUrl "https://github.com/$Repo" --token $token --publish --releaseName "Pedalera Virtual v$Version" --tag "v$Version" -o $releases
+    & vpk upload github --repoUrl "https://github.com/$Repo" --token $token --publish --releaseName "Pedalera Virtual v$Version" --tag $tag -o $releases
     if ($LASTEXITCODE -ne 0) { throw "Falló la subida a GitHub." }
-    Write-Host "Release publicada: https://github.com/$Repo/releases/tag/v$Version" -ForegroundColor Green
-    Write-Host "Las apps instaladas se actualizarán solas la próxima vez que se abran." -ForegroundColor Green
+    Write-Host "Release publicada: https://github.com/$Repo/releases/tag/$tag" -ForegroundColor Green
 }

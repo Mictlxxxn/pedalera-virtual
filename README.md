@@ -18,12 +18,24 @@ Aplicación de escritorio nativa en C# (.NET 9, WPF, NAudio) con procesamiento e
 Desde esta carpeta, con el número de versión siguiente:
 
 ```powershell
-.\publicar.ps1 -Version 1.0.1 -Subir -Notas "Qué cambió en esta versión"
+.\publicar.ps1 -Version 1.1.0 -Notas "Qué cambió en esta versión"
 ```
 
-El script compila en modo Release autocontenido, empaqueta con Velopack y, con `-Subir`, crea la release en GitHub
-(repositorio `Mictlxxxn/pedalera-virtual`, usando la sesión de GitHub CLI). Sin `-Subir` solo genera los archivos en
-`Releases\`. Requiere `dotnet tool install -g vpk` una sola vez.
+El script confirma los cambios pendientes, crea la etiqueta `v1.1.0` y la sube. **GitHub Actions** se encarga del resto
+en la nube (ver `.github/workflows/compilar-y-publicar.yml`): compila en modo Release autocontenido, ejecuta la
+autoprueba, empaqueta con Velopack (con deltas respecto a la versión anterior) y publica la release. Nada se compila ni
+se ejecuta en tu PC, lo que importa en equipos con Smart App Control o directivas de empresa que bloquean ejecutables
+sin firma. Cada push a `main` también compila y pasa la autoprueba, aunque no publique nada.
+
+Si prefieres hacerlo en local: `.\publicar.ps1 -Version 1.1.0 -Local -Subir -Notas "..."` (requiere .NET 9 SDK,
+`dotnet tool install -g vpk` y GitHub CLI autenticado).
+
+### Nota sobre Smart App Control
+
+La app no está firmada con un certificado de código. En PCs con Smart App Control activado (habitual en instalaciones
+nuevas de Windows 11) o con directivas de empresa, Windows puede bloquear el ejecutable. En una PC personal se puede
+desactivar Smart App Control en Seguridad de Windows > Control de aplicaciones y navegador. La solución definitiva es
+firmar la app, por ejemplo con Azure Trusted Signing.
 
 Opciones de línea de comandos útiles:
 
@@ -57,6 +69,10 @@ ASIO4ALL para usar la tarjeta Realtek con ASIO.
   Pantera, Nirvana, U2, The Police, Santana, Radiohead y más), con buscador por artista, canción o estilo.
   Tus propios presets se guardan en `%AppData%\PedaleraVirtual\Presets`.
 - **Afinador cromático**, medidores de entrada y salida, riff de demostración sintetizado y reproducción de pistas DI.
+- **Grabador** a WAV de 24 bits en `Documentos\Pedalera Virtual\Grabaciones`: guarda la señal procesada y, en un segundo
+  archivo, la señal limpia para reprocesarla después con otro sonido. La escritura va en un hilo aparte para no cortar el audio.
+- **Metrónomo** con tap tempo, compás de 2/4, 3/4, 4/4 o 6/8, acento en el primer tiempo, tres sonidos e indicador visual.
+  El clic se mezcla en la salida pero no entra en las grabaciones.
 
 ## Estructura del código
 

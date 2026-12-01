@@ -270,6 +270,88 @@
                         </Grid>
                     </Border>
 
+                    <!-- Grabador y metrónomo -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,6,0" Padding="12,10">
+                            <StackPanel>
+                                <TextBlock Text="GRABADOR" Style="{StaticResource SectionTitle}"/>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Command="{Binding ToggleRecordCommand}" Content="{Binding RecordText}" MinWidth="150" Padding="12,8" FontSize="13" FontWeight="SemiBold"
+                                            ToolTip="Graba lo que tocas a WAV de 24 bits en Documentos\Pedalera Virtual\Grabaciones">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Setter Property="Background" Value="#7A1F1F"/>
+                                                <Setter Property="BorderBrush" Value="#A12B2B"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource Red}"/>
+                                                        <Setter Property="BorderBrush" Value="#FF6B6B"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <CheckBox Content="Guardar también la señal limpia (DI)" IsChecked="{Binding SaveClean}" IsEnabled="{Binding IsRecording, Converter={x:Static ui:InverseBoolConverter.Instance}}"
+                                                  ToolTip="Crea un segundo archivo con la guitarra sin efectos, para reprocesarla después con otro sonido."/>
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                            <Button Content="📁 Abrir grabaciones" Command="{Binding OpenRecordingsCommand}" Padding="8,3" FontSize="11"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Text="{Binding RecordInfo}" Style="{StaticResource Dim}" Margin="0,8,0,0" MinHeight="14"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,0" Padding="12,10">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="METRÓNOMO" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding BeatsText}" FontSize="22" Margin="14,-6,0,0" VerticalAlignment="Center" FontFamily="Segoe UI Symbol">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding BeatFlash}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <ToggleButton Grid.Column="2" IsChecked="{Binding MetronomeEnabled}" Content="{Binding MetronomeEnabled, Converter={StaticResource OnOffText}}" MinWidth="52" VerticalAlignment="Top"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <ui:Knob Label="Tempo" KnobSize="44" Value="{Binding Metronome.Bpm.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Bpm.Min}" Maximum="{Binding Metronome.Bpm.Max}"
+                                             DefaultValue="{Binding Metronome.Bpm.Default}" DisplayText="{Binding Metronome.Bpm.DisplayText}"/>
+                                    <ui:Knob Label="Volumen" KnobSize="44" Value="{Binding Metronome.Volume.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Volume.Min}" Maximum="{Binding Metronome.Volume.Max}"
+                                             DefaultValue="{Binding Metronome.Volume.Default}" DisplayText="{Binding Metronome.Volume.DisplayText}"/>
+                                    <StackPanel Margin="10,6,0,0" Width="96">
+                                        <TextBlock Text="Compás" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,3"/>
+                                        <ComboBox ItemsSource="{Binding Metronome.Meter.Options}" SelectedIndex="{Binding Metronome.Meter.ChoiceIndex, Mode=TwoWay}" FontSize="11" MinHeight="24"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="8,6,0,0" Width="96">
+                                        <TextBlock Text="Sonido" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,3"/>
+                                        <ComboBox ItemsSource="{Binding Metronome.Sound.Options}" SelectedIndex="{Binding Metronome.Sound.ChoiceIndex, Mode=TwoWay}" FontSize="11" MinHeight="24"/>
+                                    </StackPanel>
+                                    <Button Content="TAP" Command="{Binding TapTempoCommand}" Margin="12,10,0,0" Padding="14,8" FontWeight="Bold" VerticalAlignment="Top"
+                                            ToolTip="Pulsa varias veces al ritmo de la canción para fijar el tempo"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
                     <!-- Pedalera -->
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="12,10">
                         <StackPanel>

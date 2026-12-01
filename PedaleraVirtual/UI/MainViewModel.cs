@@ -136,6 +136,33 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
     // ---- Actualizaciones ----
     public UpdateService Updates { get; } = new();
 
+    // ---- Grabador y metrónomo ----
+    public Recorder Recorder => Engine.Recorder;
+    public Metronome Metronome => Engine.Metronome;
+    public RelayCommand ToggleRecordCommand { get; }
+    public RelayCommand OpenRecordingsCommand { get; }
+    public RelayCommand TapTempoCommand { get; }
+
+    private string _recordText = "●  Grabar";
+    public string RecordText { get => _recordText; set => Set(ref _recordText, value); }
+    private string _recordInfo = "";
+    public string RecordInfo { get => _recordInfo; set => Set(ref _recordInfo, value); }
+    public bool IsRecording => Recorder.IsRecording;
+    public bool SaveClean { get => Recorder.SaveClean; set { Recorder.SaveClean = value; Raise(); } }
+
+    private string _beatsText = "";
+    public string BeatsText { get => _beatsText; set => Set(ref _beatsText, value); }
+    private bool _beatFlash;
+    public bool BeatFlash { get => _beatFlash; set => Set(ref _beatFlash, value); }
+    private int _lastPulse = -1;
+    private int _flashTicks;
+
+    public bool MetronomeEnabled
+    {
+        get => Metronome.Enabled;
+        set { Metronome.Enabled = value; Raise(); if (!value) { BeatsText = ""; BeatFlash = false; } }
+    }
+
     private readonly DispatcherTimer _meterTimer;
     private readonly DispatcherTimer _tunerTimer;
 
@@ -172,6 +199,14 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (Updates.UpdateReady) { Engine.Stop(); Updates.ApplyAndRestart(); return; }
             await Updates.CheckAndDownloadAsync(silent: false);
         }, () => !Updates.Busy);
+
+        ToggleRecordCommand = new RelayCommand(ToggleRecord);
+        OpenRecordingsCommand = new RelayCommand(() =>
+        {
+            try { Directory.CreateDirectory(Recorder.Folder); System.Diagnostics.Process.Start("explorer.exe", Recorder.Folder); } catch { }
+        });
+        TapTempoCommand = new RelayCommand(() => { Metronome.Tap(); if (!MetronomeEnabled) MetronomeEnabled = true; });
+        Recorder.Error += msg => Application.Current?.Dispatcher.BeginInvoke(() => Status = msg);
 
         // Comprobación silenciosa unos segundos después de abrir (solo si la app está instalada).
         if (Updates.IsInstalled)
@@ -293,6 +328,52 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         {
             PerfText = $"CPU {Engine.CpuLoad * 100:0}% · Cortes {Engine.Underruns}";
         }
+
+        if (Recorder.IsRecording)
+        {
+            var t = Recorder.Elapsed;
+            RecordText = $"■  Detener  {t:mm\\:ss}";
+            if (Recorder.DroppedSamples > 0) RecordInfo = $"Atención: se perdieron {Recorder.DroppedSamples} muestras (disco lento).";
+        }
+
+        if (Metronome.Enabled)
+        {
+            int pulse = Metronome.PulseCounter;
+            if (pulse != _lastPulse)
+            {
+                _lastPulse = pulse;
+                _flashTicks = 3;
+                int beats = Metronome.BeatsInBar;
+                int cur = Metronome.CurrentBeat;
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < beats; i++) sb.Append(i == cur ? (i == 0 ? "◉ " : "● ") : "○ ");
+                BeatsText = sb.ToString().TrimEnd();
+            }
+            if (_flashTicks > 0) { _flashTicks--; BeatFlash = true; } else BeatFlash = false;
+        }
+    }
+
+    private void ToggleRecord()
+    {
+        if (Recorder.IsRecording)
+        {
+            Recorder.Stop();
+            RecordText = "●  Grabar";
+            RecordInfo = $"Guardado: {Path.GetFileName(Recorder.LastFile)}";
+            Status = $"Grabación guardada en {Recorder.Folder}";
+            Raise(nameof(IsRecording));
+            return;
+        }
+        if (!IsRunning) { Status = "Inicia el audio antes de grabar."; return; }
+        try
+        {
+            var file = Recorder.Start(Engine.SampleRate, CurrentPresetName);
+            RecordText = "■  Detener  00:00";
+            RecordInfo = "Grabando… " + Path.GetFileName(file);
+            Status = "Grabando. Se guardará la señal procesada" + (Recorder.SaveClean ? " y la señal limpia." : ".");
+            Raise(nameof(IsRecording));
+        }
+        catch (Exception ex) { Status = "No se pudo iniciar la grabación: " + ex.Message; }
     }
 
     private async void UpdateTuner()

@@ -74,6 +74,49 @@ public static class SelfTest
         }
 
         sb.AppendLine();
+        sb.AppendLine("Metrónomo:");
+        {
+            var m = new Metronome();
+            m.Prepare(fs);
+            m.Bpm.Value = 120; m.Meter.Value = 2; // 4/4
+            m.Enabled = true;
+            var sig = new float[fs * 2];
+            m.Mix(sig);
+            // Contamos los ataques: un nuevo clic es un nivel > 0.1 al menos 100 ms después del anterior
+            int clicks = 0; int lastOnset = -fs;
+            for (int i = 0; i < sig.Length; i++)
+            {
+                if (MathF.Abs(sig[i]) > 0.1f && i - lastOnset > fs / 10) { clicks++; lastOnset = i; }
+            }
+            bool ok = clicks == 4 && m.BeatsInBar == 4;
+            if (!ok) failures++;
+            sb.AppendLine($"  120 BPM, 4/4, 2 s → {clicks} clics (esperados 4), pico {sig.Max(MathF.Abs):0.00}  {(ok ? "OK" : "FALLO")}");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("Grabador:");
+        {
+            var rec = new Recorder();
+            var tmpPreset = "autoprueba " + Guid.NewGuid().ToString("N")[..6];
+            var wetPath = rec.Start(fs, tmpPreset);
+            var dry = new float[block]; var wet = new float[block];
+            int blocks = fs / block; // 1 segundo
+            for (int b = 0; b < blocks; b++)
+            {
+                for (int i = 0; i < block; i++) { dry[i] = 0.5f * MathF.Sin(2 * MathF.PI * 220 * (b * block + i) / fs); wet[i] = dry[i] * 0.5f; }
+                rec.Feed(dry, wet);
+            }
+            rec.Stop();
+            var dryPath = wetPath.Replace(".wav", " (limpia).wav");
+            long wetLen = new FileInfo(wetPath).Length, dryLen = new FileInfo(dryPath).Length;
+            long expected = (long)fs * 3 + 44; // 24 bits mono + cabecera
+            bool ok = Math.Abs(wetLen - expected) < 200 && Math.Abs(dryLen - expected) < 200 && rec.DroppedSamples == 0;
+            if (!ok) failures++;
+            sb.AppendLine($"  1 s a {fs} Hz → procesada {wetLen} bytes, limpia {dryLen} bytes (esperado ≈{expected}), perdidas {rec.DroppedSamples}  {(ok ? "OK" : "FALLO")}");
+            try { File.Delete(wetPath); File.Delete(dryPath); } catch { }
+        }
+
+        sb.AppendLine();
         sb.AppendLine(failures == 0 ? "RESULTADO: TODO OK" : $"RESULTADO: {failures} fallo(s)");
         File.WriteAllText(outFile, sb.ToString());
         return failures == 0 ? 0 : 1;
