@@ -85,7 +85,7 @@ jobs:
         run: dotnet tool install -g vpk
 
       - name: Descargar release anterior (para generar deltas pequeños)
-        if: steps.ver.outputs.empaquetar == 'true'
+        if: steps.ver.outputs.publicar == 'true'
         continue-on-error: true
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o Releases
 
