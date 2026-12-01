@@ -279,7 +279,9 @@
                                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                                             <CheckBox Content="+ señal limpia" IsChecked="{Binding SaveClean}" IsEnabled="{Binding IsRecording, Converter={x:Static ui:InverseBoolConverter.Instance}}" FontSize="11"
                                                       ToolTip="Crea un segundo archivo con la guitarra sin efectos, para reprocesarla después."/>
-                                            <Button Content="Abrir carpeta" Command="{Binding OpenRecordingsCommand}" Padding="6,2" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Left"/>
+                                            <CheckBox Content="+ mezcla con batería" IsChecked="{Binding SaveMix}" IsEnabled="{Binding IsRecording, Converter={x:Static ui:InverseBoolConverter.Instance}}" FontSize="11" Margin="0,3,0,0"
+                                                      ToolTip="Si la batería está sonando, guarda un tercer archivo con guitarra + batería. La guitarra sola se guarda siempre aparte."/>
+                                            <Button Content="Abrir carpeta" Command="{Binding OpenRecordingsCommand}" Padding="6,2" FontSize="10.5" Margin="0,4,0,0" HorizontalAlignment="Left"/>
                                         </StackPanel>
                                     </StackPanel>
                                     <TextBlock Text="{Binding RecordInfo}" Style="{StaticResource Dim}" FontSize="10" Margin="0,4,0,0" MaxWidth="250" HorizontalAlignment="Left"/>
@@ -340,7 +342,138 @@
                         </Grid>
                     </Border>
 
-                    <!-- Fila 2: pedalera -->
+                    <!-- Fila 2: batería -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,8,12,8">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="BATERÍA" Style="{StaticResource SectionTitle}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                    <Button Content="{Binding DrumsButtonText}" Command="{Binding ToggleDrumsCommand}" MinWidth="96" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="13" Margin="0,0,10,0"
+                                            ToolTip="Toca o para la batería. Se mezcla en la salida y no pasa por los efectos.">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DrumsPlaying}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource Accent}"/>
+                                                        <Setter Property="BorderBrush" Value="#FF6B6B"/>
+                                                        <Setter Property="Foreground" Value="White"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <ComboBox Width="230" ItemsSource="{Binding DrumPatternsView}" SelectedItem="{Binding SelectedDrumPattern}" Margin="0,0,10,0" ToolTip="Ritmos de fábrica por género y tus ritmos guardados">
+                                        <ComboBox.GroupStyle>
+                                            <GroupStyle>
+                                                <GroupStyle.HeaderTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Name}" Style="{StaticResource Head}" FontSize="11" Foreground="{StaticResource Accent}" Margin="6,6,0,2"/>
+                                                    </DataTemplate>
+                                                </GroupStyle.HeaderTemplate>
+                                            </GroupStyle>
+                                        </ComboBox.GroupStyle>
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}"/>
+                                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Dim}" FontSize="10"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <ui:Knob Label="Tempo" KnobSize="36" Accent="{StaticResource Accent}" Value="{Binding Metronome.Bpm.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Bpm.Min}" Maximum="{Binding Metronome.Bpm.Max}"
+                                             DefaultValue="{Binding Metronome.Bpm.Default}" DisplayText="{Binding Metronome.Bpm.DisplayText}" ToolTip="Tempo compartido con el metrónomo"/>
+                                    <ui:Knob Label="Vol" KnobSize="36" Accent="{StaticResource Accent}" Value="{Binding Drums.Volume.Value, Mode=TwoWay}" Minimum="{Binding Drums.Volume.Min}" Maximum="{Binding Drums.Volume.Max}"
+                                             DefaultValue="{Binding Drums.Volume.Default}" DisplayText="{Binding Drums.Volume.DisplayText}"/>
+                                    <ui:Knob Label="Swing" KnobSize="36" Accent="{StaticResource Accent}" Value="{Binding Drums.Swing.Value, Mode=TwoWay}" Minimum="{Binding Drums.Swing.Min}" Maximum="{Binding Drums.Swing.Max}"
+                                             DefaultValue="{Binding Drums.Swing.Default}" DisplayText="{Binding Drums.Swing.DisplayText}" ToolTip="Atrasa las corcheas a contratiempo: 0 = recto, 0.65 = shuffle"/>
+                                    <StackPanel Margin="4,4,0,0" Width="62">
+                                        <TextBlock Text="COMPASES" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                        <ComboBox ItemsSource="{Binding BarOptions}" SelectedItem="{Binding DrumBars}" FontSize="11" MinHeight="23"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBox Text="{Binding NewDrumName, UpdateSourceTrigger=PropertyChanged}" Width="150" ToolTip="Nombre con el que se guardará el ritmo de la rejilla"/>
+                                    <Button Content="Guardar" Command="{Binding SaveDrumPatternCommand}" Margin="6,0,0,0" Padding="8,4" ToolTip="Guarda la rejilla como ritmo tuyo"/>
+                                    <Button Content="Eliminar" Command="{Binding DeleteDrumPatternCommand}" Margin="6,0,0,0" Padding="8,4"/>
+                                    <Button Content="Limpiar" Command="{Binding ClearDrumGridCommand}" Margin="6,0,0,0" Padding="8,4" ToolTip="Vacía la rejilla para crear un ritmo desde cero"/>
+                                    <Button Content="Loop WAV…" Command="{Binding LoadDrumLoopCommand}" Margin="12,0,0,0" Padding="8,4" ToolTip="Reproduce en bucle un archivo de batería propio en lugar de la rejilla. Ajusta el tempo a mano."/>
+                                    <ToggleButton Content="{Binding Drums.LoopDisplay}" IsChecked="{Binding Drums.UseLoopFile}" IsEnabled="{Binding Drums.LoopFilePath, Converter={x:Static ui:NotNullConverter.Instance}}" Margin="6,0,0,0" Padding="8,4" MaxWidth="150" ToolTip="Usar el loop WAV (encendido) o la rejilla (apagado)"/>
+                                    <Button Content="✕" Command="{Binding ClearDrumLoopCommand}" Margin="4,0,8,0" Padding="6,4" Visibility="{Binding Drums.LoopFilePath, Converter={StaticResource NullToVis}}" ToolTip="Quitar loop WAV"/>
+                                    <ToggleButton Content="{Binding DrumsExpandText}" IsChecked="{Binding DrumsExpanded}" Padding="8,4" FontSize="11"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- rejilla de pasos -->
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,8,0,0" Visibility="{Binding DrumsExpanded, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl ItemsSource="{Binding DrumRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="76"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource Dim}" FontSize="10.5" VerticalAlignment="Center"/>
+                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <ToggleButton IsChecked="{Binding On, Mode=TwoWay}" Width="16" Height="16" Cursor="Hand" Focusable="False">
+                                                                <ToggleButton.Style>
+                                                                    <Style TargetType="ToggleButton">
+                                                                        <Setter Property="Margin" Value="1,0"/>
+                                                                        <Setter Property="Template">
+                                                                            <Setter.Value>
+                                                                                <ControlTemplate TargetType="ToggleButton">
+                                                                                    <Border x:Name="bd" Background="#1A1B1E" BorderBrush="Transparent" BorderThickness="1" CornerRadius="2"/>
+                                                                                    <ControlTemplate.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsBeat}" Value="True">
+                                                                                            <Setter TargetName="bd" Property="Background" Value="#24262B"/>
+                                                                                        </DataTrigger>
+                                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                                            <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource BorderLight}"/>
+                                                                                        </Trigger>
+                                                                                        <Trigger Property="IsChecked" Value="True">
+                                                                                            <Setter TargetName="bd" Property="Background" Value="#B3202A"/>
+                                                                                        </Trigger>
+                                                                                        <DataTrigger Binding="{Binding Accent}" Value="True">
+                                                                                            <Setter TargetName="bd" Property="Background" Value="{StaticResource Accent}"/>
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                                            <Setter TargetName="bd" Property="BorderBrush" Value="White"/>
+                                                                                        </DataTrigger>
+                                                                                    </ControlTemplate.Triggers>
+                                                                                </ControlTemplate>
+                                                                            </Setter.Value>
+                                                                        </Setter>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsBarStart}" Value="True">
+                                                                                <Setter Property="Margin" Value="6,0,1,0"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </ToggleButton.Style>
+                                                            </ToggleButton>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Fila 3: pedalera -->
                     <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,8,12,6">
                         <StackPanel>
                             <Grid Margin="0,0,0,6">

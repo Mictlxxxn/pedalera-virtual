@@ -75,6 +75,11 @@ ASIO4ALL para usar la tarjeta Realtek con ASIO.
   archivo, la señal limpia para reprocesarla después con otro sonido. La escritura va en un hilo aparte para no cortar el audio.
 - **Metrónomo** con tap tempo, compás de 2/4, 3/4, 4/4 o 6/8, acento en el primer tiempo, tres sonidos e indicador visual.
   El clic se mezcla en la salida pero no entra en las grabaciones.
+- **Batería** sintetizada (bombo, caja, hi-hats, toms, crash y ride) con secuenciador de 16 pasos por compás y hasta
+  4 compases, swing, 18 ritmos de fábrica por género (rock, metal, punk, blues, pop, funk, reggae, práctica) y ritmos
+  propios editables en la rejilla y guardados en `%AppData%\PedaleraVirtual\Ritmos`. También reproduce en bucle un
+  loop WAV propio. El tempo es el mismo del metrónomo. Al grabar con la batería sonando se guarda la mezcla
+  guitarra + batería y, aparte, la guitarra sola, para poder armar canciones por capas.
 
 ## Estructura del código
 

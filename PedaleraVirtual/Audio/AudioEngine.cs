@@ -39,7 +39,15 @@ public sealed class AudioEngine : IDisposable
     public Tuner Tuner { get; } = new();
     public Recorder Recorder { get; } = new();
     public Metronome Metronome { get; } = new();
+    public DrumMachine Drums { get; }
     private float[] _dryCopy = new float[4096];
+    private float[] _drumBuf = new float[4096];
+    private float[] _mixBuf = new float[4096];
+
+    public AudioEngine()
+    {
+        Drums = new DrumMachine(Metronome.Bpm);
+    }
 
     private volatile bool _useDemo;
     private volatile float[]? _diLoop;
@@ -168,6 +176,7 @@ public sealed class AudioEngine : IDisposable
         Demo.Prepare(sampleRate);
         Tuner.Prepare(sampleRate);
         Metronome.Prepare(sampleRate);
+        Drums.Prepare(sampleRate);
         if (rateChanged && DiFilePath != null && File.Exists(DiFilePath))
         {
             try { _diLoop = WavLoader.LoadMono(DiFilePath, sampleRate, 60f); } catch { }
@@ -386,7 +395,18 @@ public sealed class AudioEngine : IDisposable
             mono.CopyTo(_dryCopy);
         }
         Chain.Process(mono);
-        if (rec) Recorder.Feed(_dryCopy.AsSpan(0, frames), mono);
+
+        // Batería: se genera aparte y se suma después de la cadena de efectos.
+        if (_drumBuf.Length < frames) { _drumBuf = new float[frames]; _mixBuf = new float[frames]; }
+        var drums = _drumBuf.AsSpan(0, frames);
+        bool hasDrums = Drums.Generate(drums);
+        if (rec)
+        {
+            var mix = _mixBuf.AsSpan(0, frames);
+            for (int i = 0; i < frames; i++) mix[i] = mono[i] + drums[i];
+            Recorder.Feed(_dryCopy.AsSpan(0, frames), mono, mix);
+        }
+        if (hasDrums) for (int i = 0; i < frames; i++) mono[i] += drums[i];
         Metronome.Mix(mono);
 
         Interlocked.Add(ref _processedTicks, Stopwatch.GetTimestamp() - t0);

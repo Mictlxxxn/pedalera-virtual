@@ -163,6 +163,142 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set { Metronome.Enabled = value; Raise(); if (!value) { BeatsText = ""; BeatFlash = false; } }
     }
 
+    // ---- Batería ----
+    public DrumMachine Drums => Engine.Drums;
+    public ObservableCollection<DrumPattern> DrumPatterns { get; } = new();
+    public ListCollectionView DrumPatternsView { get; }
+    public ObservableCollection<DrumRow> DrumRows { get; } = new();
+    public int[] BarOptions { get; } = { 1, 2, 4 };
+    public RelayCommand ToggleDrumsCommand { get; }
+    public RelayCommand SaveDrumPatternCommand { get; }
+    public RelayCommand DeleteDrumPatternCommand { get; }
+    public RelayCommand ClearDrumGridCommand { get; }
+    public RelayCommand LoadDrumLoopCommand { get; }
+    public RelayCommand ClearDrumLoopCommand { get; }
+    private int _lastDrumStep = -1;
+    private bool _loadingDrumPattern;
+
+    private DrumPattern? _selectedDrumPattern;
+    public DrumPattern? SelectedDrumPattern
+    {
+        get => _selectedDrumPattern;
+        set
+        {
+            if (!Set(ref _selectedDrumPattern, value)) return;
+            Raise(nameof(CanDeleteDrumPattern));
+            if (value != null && !_loadingDrumPattern) LoadDrumPattern(value);
+        }
+    }
+    public bool CanDeleteDrumPattern => _selectedDrumPattern is { IsFactory: false };
+
+    public bool DrumsPlaying
+    {
+        get => Drums.Playing;
+        set { Drums.Playing = value; Raise(); Raise(nameof(DrumsButtonText)); }
+    }
+    public string DrumsButtonText => DrumsPlaying ? "■  Parar" : "▶  Tocar";
+
+    public int DrumBars
+    {
+        get => Drums.Bars;
+        set { if (value == Drums.Bars) return; Drums.SetBars(value); RebuildDrumGrid(); Raise(); }
+    }
+
+    private string _newDrumName = "Mi ritmo";
+    public string NewDrumName { get => _newDrumName; set => Set(ref _newDrumName, value); }
+
+    private bool _drumsExpanded = true;
+    public bool DrumsExpanded { get => _drumsExpanded; set { if (Set(ref _drumsExpanded, value)) Raise(nameof(DrumsExpandText)); } }
+    public string DrumsExpandText => _drumsExpanded ? "▾ Ocultar rejilla" : "▸ Mostrar rejilla";
+
+    public bool SaveMix { get => Recorder.SaveMix; set { Recorder.SaveMix = value; Raise(); } }
+
+    private void RebuildDrumGrid()
+    {
+        DrumRows.Clear();
+        int steps = Drums.Steps;
+        for (int t = 0; t < DrumMachine.TrackCount; t++)
+        {
+            var row = new DrumRow(DrumLibrary.TrackNames[t], t);
+            for (int s = 0; s < steps; s++)
+                row.Cells.Add(new DrumCell(t, s, Drums.GetStep(t, s), c => Drums.SetStep(c.Track, c.Step, c.Velocity)));
+            DrumRows.Add(row);
+        }
+        _lastDrumStep = -1;
+    }
+
+    private void LoadDrumPattern(DrumPattern p)
+    {
+        Drums.LoadPattern(p);
+        RebuildDrumGrid();
+        Raise(nameof(DrumBars));
+        NewDrumName = p.IsFactory ? p.Name + " (mío)" : p.Name;
+        Status = $"Ritmo cargado: {p.Name} · {p.Bpm:0} BPM";
+    }
+
+    private void ReloadDrumPatterns(DrumPattern? select = null)
+    {
+        _loadingDrumPattern = true;
+        DrumPatterns.Clear();
+        foreach (var p in DrumLibrary.Factory) DrumPatterns.Add(p);
+        foreach (var p in DrumLibrary.LoadUser()) DrumPatterns.Add(p);
+        DrumPatternsView.Refresh();
+        _loadingDrumPattern = false;
+        if (select != null) SelectedDrumPattern = DrumPatterns.FirstOrDefault(x => x.FilePath == select.FilePath && x.Name == select.Name) ?? select;
+    }
+
+    private void SaveDrumPattern()
+    {
+        var name = string.IsNullOrWhiteSpace(NewDrumName) ? "Mi ritmo" : NewDrumName.Trim();
+        var p = Drums.Capture(name);
+        var existing = DrumPatterns.FirstOrDefault(x => !x.IsFactory && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (existing != null) p.FilePath = existing.FilePath;
+        DrumLibrary.SaveUser(p);
+        _loadingDrumPattern = true;
+        ReloadDrumPatterns();
+        SelectedDrumPattern = DrumPatterns.FirstOrDefault(x => x.FilePath == p.FilePath);
+        _loadingDrumPattern = false;
+        Status = $"Ritmo guardado: {p.Name}";
+    }
+
+    private void DeleteDrumPattern()
+    {
+        var p = SelectedDrumPattern;
+        if (p == null || p.IsFactory) return;
+        if (MessageBox.Show($"¿Eliminar el ritmo \"{p.Name}\"?", "Eliminar ritmo", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        DrumLibrary.DeleteUser(p);
+        _loadingDrumPattern = true;
+        ReloadDrumPatterns();
+        _selectedDrumPattern = null; Raise(nameof(SelectedDrumPattern)); Raise(nameof(CanDeleteDrumPattern));
+        _loadingDrumPattern = false;
+        Status = "Ritmo eliminado.";
+    }
+
+    private void LoadDrumLoop()
+    {
+        var dlg = new OpenFileDialog { Title = "Cargar loop de batería (se repite en bucle)", Filter = "Audio (*.wav;*.mp3;*.flac;*.aif)|*.wav;*.mp3;*.flac;*.aif;*.aiff|Todos|*.*" };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            var data = WavLoader.LoadMono(dlg.FileName, Engine.SampleRate, 120f);
+            Drums.SetLoop(dlg.FileName, data);
+            Status = $"Loop cargado: {Path.GetFileName(dlg.FileName)} ({data.Length / Engine.SampleRate:0.0} s). Pulsa Tocar.";
+        }
+        catch (Exception ex) { Status = "No se pudo cargar el loop: " + ex.Message; }
+    }
+
+    private void UpdateDrumStep()
+    {
+        int cs = Drums.CurrentStep;
+        if (cs == _lastDrumStep) return;
+        foreach (var row in DrumRows)
+        {
+            if (_lastDrumStep >= 0 && _lastDrumStep < row.Cells.Count) row.Cells[_lastDrumStep].IsCurrent = false;
+            if (cs >= 0 && cs < row.Cells.Count) row.Cells[cs].IsCurrent = true;
+        }
+        _lastDrumStep = cs;
+    }
+
     private readonly DispatcherTimer _meterTimer;
     private readonly DispatcherTimer _tunerTimer;
 
@@ -199,6 +335,21 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (Updates.UpdateReady) { Engine.Stop(); Updates.ApplyAndRestart(); return; }
             await Updates.CheckAndDownloadAsync(silent: false);
         }, () => !Updates.Busy);
+
+        DrumPatternsView = new ListCollectionView(DrumPatterns);
+        DrumPatternsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DrumPattern.Category)));
+        ToggleDrumsCommand = new RelayCommand(() => DrumsPlaying = !DrumsPlaying);
+        SaveDrumPatternCommand = new RelayCommand(SaveDrumPattern);
+        DeleteDrumPatternCommand = new RelayCommand(DeleteDrumPattern, () => CanDeleteDrumPattern);
+        ClearDrumGridCommand = new RelayCommand(() => { Drums.ClearGrid(); RebuildDrumGrid(); });
+        LoadDrumLoopCommand = new RelayCommand(LoadDrumLoop);
+        ClearDrumLoopCommand = new RelayCommand(() => Drums.ClearLoop());
+        ReloadDrumPatterns();
+        _loadingDrumPattern = true;
+        SelectedDrumPattern = DrumPatterns.FirstOrDefault();
+        _loadingDrumPattern = false;
+        if (SelectedDrumPattern != null) { Drums.LoadPattern(SelectedDrumPattern); NewDrumName = SelectedDrumPattern.Name + " (mío)"; }
+        RebuildDrumGrid();
 
         ToggleRecordCommand = new RelayCommand(ToggleRecord);
         OpenRecordingsCommand = new RelayCommand(() =>
@@ -336,6 +487,8 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
             if (Recorder.DroppedSamples > 0) RecordInfo = $"Atención: se perdieron {Recorder.DroppedSamples} muestras (disco lento).";
         }
 
+        UpdateDrumStep();
+
         if (Metronome.Enabled)
         {
             int pulse = Metronome.PulseCounter;
@@ -367,10 +520,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (!IsRunning) { Status = "Inicia el audio antes de grabar."; return; }
         try
         {
-            var file = Recorder.Start(Engine.SampleRate, CurrentPresetName);
+            var file = Recorder.Start(Engine.SampleRate, CurrentPresetName, withMix: Drums.Playing);
             RecordText = "■  Detener  00:00";
             RecordInfo = "Grabando… " + Path.GetFileName(file);
-            Status = "Grabando. Se guardará la señal procesada" + (Recorder.SaveClean ? " y la señal limpia." : ".");
+            Status = "Grabando: guitarra procesada" + (Recorder.SaveClean ? ", señal limpia" : "") + (Recorder.RecordingMix ? " y mezcla con batería." : ".");
             Raise(nameof(IsRecording));
         }
         catch (Exception ex) { Status = "No se pudo iniciar la grabación: " + ex.Message; }

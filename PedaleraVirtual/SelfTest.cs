@@ -98,22 +98,51 @@ public static class SelfTest
         {
             var rec = new Recorder();
             var tmpPreset = "autoprueba " + Guid.NewGuid().ToString("N")[..6];
-            var wetPath = rec.Start(fs, tmpPreset);
-            var dry = new float[block]; var wet = new float[block];
+            var mixPath = rec.Start(fs, tmpPreset, withMix: true);
+            var dry = new float[block]; var wet = new float[block]; var mix = new float[block];
             int blocks = fs / block; // 1 segundo
             for (int b = 0; b < blocks; b++)
             {
-                for (int i = 0; i < block; i++) { dry[i] = 0.5f * MathF.Sin(2 * MathF.PI * 220 * (b * block + i) / fs); wet[i] = dry[i] * 0.5f; }
-                rec.Feed(dry, wet);
+                for (int i = 0; i < block; i++) { dry[i] = 0.5f * MathF.Sin(2 * MathF.PI * 220 * (b * block + i) / fs); wet[i] = dry[i] * 0.5f; mix[i] = wet[i] + 0.1f; }
+                rec.Feed(dry, wet, mix);
             }
             rec.Stop();
-            var dryPath = wetPath.Replace(".wav", " (limpia).wav");
-            long wetLen = new FileInfo(wetPath).Length, dryLen = new FileInfo(dryPath).Length;
+            var wetPath = mixPath.Replace(" (mezcla con batería).wav", " (guitarra).wav");
+            var dryPath = mixPath.Replace(" (mezcla con batería).wav", " (limpia).wav");
+            long wetLen = new FileInfo(wetPath).Length, dryLen = new FileInfo(dryPath).Length, mixLen = new FileInfo(mixPath).Length;
             long expected = (long)fs * 3 + 44; // 24 bits mono + cabecera
-            bool ok = Math.Abs(wetLen - expected) < 200 && Math.Abs(dryLen - expected) < 200 && rec.DroppedSamples == 0;
+            bool ok = Math.Abs(wetLen - expected) < 200 && Math.Abs(dryLen - expected) < 200 && Math.Abs(mixLen - expected) < 200 && rec.DroppedSamples == 0;
             if (!ok) failures++;
-            sb.AppendLine($"  1 s a {fs} Hz → procesada {wetLen} bytes, limpia {dryLen} bytes (esperado ≈{expected}), perdidas {rec.DroppedSamples}  {(ok ? "OK" : "FALLO")}");
-            try { File.Delete(wetPath); File.Delete(dryPath); } catch { }
+            sb.AppendLine($"  1 s a {fs} Hz → guitarra {wetLen}, limpia {dryLen}, mezcla {mixLen} bytes (esperado ≈{expected}), perdidas {rec.DroppedSamples}  {(ok ? "OK" : "FALLO")}");
+            try { File.Delete(wetPath); File.Delete(dryPath); File.Delete(mixPath); } catch { }
+        }
+
+        sb.AppendLine();
+        sb.AppendLine("Batería:");
+        {
+            int bad = 0;
+            foreach (var p in DrumLibrary.Factory)
+                foreach (var kv in p.Tracks)
+                    if (kv.Value.Length != p.Steps || !DrumLibrary.TrackIds.Contains(kv.Key)) { bad++; sb.AppendLine($"  patrón '{p.Name}': pista {kv.Key} con {kv.Value.Length} pasos (esperados {p.Steps})"); }
+            if (bad > 0) failures++;
+            sb.AppendLine($"  {DrumLibrary.Factory.Count} patrones de fábrica, {bad} con pistas mal formadas  {(bad == 0 ? "OK" : "FALLO")}");
+
+            var dm = new DrumMachine(new Parameter("bpm", "Tempo", 40, 240, 120, "BPM"));
+            dm.Prepare(fs);
+            dm.LoadPattern(DrumLibrary.Factory[0]); // Rock básico, 110 BPM, 2 compases
+            dm.Playing = true;
+            var tmp = new float[block];
+            float peak = 0; int nan = 0; long n = 0; double sq = 0;
+            int total = (int)(4f * fs / block);
+            for (int b = 0; b < total; b++)
+            {
+                dm.Generate(tmp);
+                foreach (var s in tmp) { if (float.IsNaN(s) || float.IsInfinity(s)) nan++; else { peak = MathF.Max(peak, MathF.Abs(s)); sq += s * s; n++; } }
+            }
+            int expectedStep = (int)(4.0 * 110 / 60 * 4) % 32; // pasos avanzados en 4 s
+            bool ok = nan == 0 && peak > 0.1f && peak <= 1f && Math.Abs(dm.CurrentStep - expectedStep) <= 1;
+            if (!ok) failures++;
+            sb.AppendLine($"  Rock básico 4 s → pico {peak:0.00}, RMS {Math.Sqrt(sq / Math.Max(1, n)):0.000}, NaN {nan}, paso actual {dm.CurrentStep} (esperado ≈{expectedStep})  {(ok ? "OK" : "FALLO")}");
         }
 
         sb.AppendLine();
