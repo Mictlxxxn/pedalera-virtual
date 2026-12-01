@@ -74,7 +74,11 @@ public static class DrumLibrary
         return s;
     }
 
-    public static readonly IReadOnlyList<DrumSong> FactorySongs = new List<DrumSong>
+    // Se construye al primer uso: depende de Factory, que se inicializa más abajo en esta clase.
+    private static IReadOnlyList<DrumSong>? _factorySongs;
+    public static IReadOnlyList<DrumSong> FactorySongs => _factorySongs ??= BuildFactorySongs();
+
+    private static IReadOnlyList<DrumSong> BuildFactorySongs() => new List<DrumSong>
     {
         Song("Canción rock (demo)", 118,
             ("Intro", "Solo hi-hat (práctica)", 2),
