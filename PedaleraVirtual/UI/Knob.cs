@@ -23,7 +23,7 @@ public sealed class Knob : Control
     public static readonly DependencyProperty DisplayTextProperty = DependencyProperty.Register(
         nameof(DisplayText), typeof(string), typeof(Knob), new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty AccentProperty = DependencyProperty.Register(
-        nameof(Accent), typeof(Brush), typeof(Knob), new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0xE8, 0xA3, 0x3D)), FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(Accent), typeof(Brush), typeof(Knob), new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0xD7, 0x26, 0x2F)), FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty KnobSizeProperty = DependencyProperty.Register(
         nameof(KnobSize), typeof(double), typeof(Knob), new FrameworkPropertyMetadata(44.0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -69,16 +69,16 @@ public sealed class Knob : Control
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, ActualWidth, ActualHeight));
 
         const double startAngle = 135, sweep = 270;
-        var trackPen = new Pen(new SolidColorBrush(Color.FromRgb(0x3A, 0x3F, 0x48)), 3.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        var valuePen = new Pen(Accent, 3.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var trackPen = new Pen(new SolidColorBrush(Color.FromRgb(0x26, 0x28, 0x2C)), 2.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var valuePen = new Pen(Accent, 2.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         DrawArc(dc, trackPen, cx, cy, r + 1, startAngle, sweep);
         var n = Normalized;
         if (n > 0.002) DrawArc(dc, valuePen, cx, cy, r + 1, startAngle, sweep * n);
 
         // Cuerpo del knob
-        var body = new RadialGradientBrush(Color.FromRgb(0x5A, 0x60, 0x6B), Color.FromRgb(0x23, 0x26, 0x2C)) { GradientOrigin = new Point(0.35, 0.3), Center = new Point(0.5, 0.5), RadiusX = 0.7, RadiusY = 0.7 };
-        dc.DrawEllipse(body, new Pen(new SolidColorBrush(Color.FromRgb(0x12, 0x14, 0x18)), 1.2), new Point(cx, cy), r - 5, r - 5);
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)), 1), new Point(cx, cy), r - 6.5, r - 6.5);
+        var body = new RadialGradientBrush(Color.FromRgb(0x3E, 0x42, 0x49), Color.FromRgb(0x15, 0x16, 0x19)) { GradientOrigin = new Point(0.35, 0.3), Center = new Point(0.5, 0.5), RadiusX = 0.7, RadiusY = 0.7 };
+        dc.DrawEllipse(body, new Pen(new SolidColorBrush(Color.FromRgb(0x08, 0x08, 0x09)), 1.2), new Point(cx, cy), r - 5, r - 5);
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0xFF, 0xFF)), 1), new Point(cx, cy), r - 6.5, r - 6.5);
 
         // Indicador
         var ang = (startAngle + sweep * n) * Math.PI / 180.0;
@@ -88,10 +88,10 @@ public sealed class Knob : Control
 
         // Etiqueta y valor
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var label = new FormattedText(Label ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, FaceBold, 10.5, new SolidColorBrush(Color.FromRgb(0xE6, 0xE6, 0xE6)), dpi)
+        var label = new FormattedText(Label ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, FaceBold, 10, new SolidColorBrush(Color.FromRgb(0xC6, 0xC9, 0xCF)), dpi)
         { MaxTextWidth = ActualWidth, TextAlignment = TextAlignment.Center, Trimming = TextTrimming.CharacterEllipsis, MaxLineCount = 1 };
         dc.DrawText(label, new Point(0, size + 8));
-        var val = new FormattedText(DisplayText ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 9.5, new SolidColorBrush(Color.FromRgb(0xA9, 0xB1, 0xBD)), dpi)
+        var val = new FormattedText(DisplayText ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 9.5, new SolidColorBrush(Color.FromRgb(0x7E, 0x83, 0x8C)), dpi)
         { MaxTextWidth = ActualWidth, TextAlignment = TextAlignment.Center, MaxLineCount = 1 };
         dc.DrawText(val, new Point(0, size + 21));
     }

@@ -6,9 +6,11 @@ namespace PedaleraVirtual;
 
 public partial class App : Application
 {
-    /// <summary>Opciones de línea de comandos: --demo (arranca con el riff), --autostart (inicia el audio).</summary>
+    /// <summary>Opciones de línea de comandos: --demo (arranca con el riff), --autostart (inicia el audio),
+    /// --screenshot ruta.png (guarda una captura de la ventana y sale; usado por la integración continua).</summary>
     public static bool StartWithDemo { get; private set; }
     public static bool AutoStart { get; private set; }
+    public static string? ScreenshotPath { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -26,6 +28,8 @@ public partial class App : Application
             Shutdown(code);
             return;
         }
+        int sc = Array.IndexOf(args, "--screenshot");
+        if (sc >= 0) ScreenshotPath = sc + 1 < args.Length ? args[sc + 1] : "captura.png";
         StartWithDemo = args.Contains("--demo");
         AutoStart = args.Contains("--autostart") || StartWithDemo;
 
@@ -35,6 +39,13 @@ public partial class App : Application
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        if (ScreenshotPath != null)
+        {
+            System.IO.File.WriteAllText(ScreenshotPath + ".error.txt", e.Exception.ToString());
+            e.Handled = true;
+            Shutdown(3);
+            return;
+        }
         MessageBox.Show("Se produjo un error inesperado:\n\n" + e.Exception.Message, "Pedalera Virtual", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }

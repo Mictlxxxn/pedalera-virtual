@@ -3,79 +3,62 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:PedaleraVirtual.UI"
         xmlns:dsp="clr-namespace:PedaleraVirtual.Dsp"
-        Title="Pedalera Virtual — Amplificadores, pedales y microfoneo"
+        Title="Pedalera Virtual"
         Height="860" Width="1480" MinHeight="700" MinWidth="1100"
         Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
 
     <Window.Resources>
-        <!-- ===== Pedal ===== -->
+        <!-- ===== Pedal: chasis negro con franja de color ===== -->
         <DataTemplate x:Key="PedalTemplate" DataType="{x:Type dsp:EffectBase}">
-            <Border Margin="6,4" Width="196" CornerRadius="12" BorderThickness="1" BorderBrush="#50000000"
-                    Background="{Binding Color, Converter={StaticResource HexToBrush}}" SnapsToDevicePixels="True">
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="14" ShadowDepth="4" Opacity="0.5"/>
-                </Border.Effect>
+            <Border Margin="4,2" Width="182" CornerRadius="4" BorderThickness="1" BorderBrush="{StaticResource Border}" Background="#141517" SnapsToDevicePixels="True">
                 <Grid>
-                    <!-- brillo superior -->
-                    <Border CornerRadius="12,12,0,0" Height="40" VerticalAlignment="Top" IsHitTestVisible="False">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#40FFFFFF" Offset="0"/>
-                                <GradientStop Color="#00FFFFFF" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
-                    </Border>
-                    <Grid Margin="10,8,10,10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
 
-                        <!-- Cabecera: nombre, posición -->
-                        <Grid Grid.Row="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="White" ToolTip="{Binding Description}">
-                                    <TextBlock.Effect><DropShadowEffect BlurRadius="3" ShadowDepth="1" Opacity="0.7"/></TextBlock.Effect>
-                                </TextBlock>
-                                <TextBlock Text="{Binding Category}" FontSize="10" Foreground="#CCFFFFFF"/>
-                            </StackPanel>
-                            <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="✕" ToolTip="Quitar pedal" VerticalAlignment="Top"
-                                    Command="{Binding DataContext.RemovePedalCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                        </Grid>
+                    <!-- franja de identidad -->
+                    <Border Grid.Row="0" Height="3" CornerRadius="4,4,0,0" Background="{Binding Color, Converter={StaticResource HexToBrush}, ConverterParameter=1.25}"/>
 
-                        <!-- Posición en la cadena -->
-                        <Button Grid.Row="1" Style="{StaticResource IconButton}" Margin="0,6,0,2" HorizontalAlignment="Left"
-                                Content="{Binding PositionText}" FontSize="9.5"
-                                ToolTip="Cambiar entre delante del amplificador o en el loop de efectos (después del previo)"
-                                Command="{Binding DataContext.TogglePositionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                    <!-- cabecera -->
+                    <Grid Grid.Row="1" Margin="10,8,8,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" Style="{StaticResource Head}" FontSize="16" Foreground="White" ToolTip="{Binding Description}"/>
+                            <Button Style="{StaticResource IconButton}" Margin="0,4,0,0" HorizontalAlignment="Left" Padding="5,1" FontSize="9"
+                                    Content="{Binding PositionText}"
+                                    ToolTip="Cambiar entre delante del amplificador o en el loop de efectos (después del previo)"
+                                    Command="{Binding DataContext.TogglePositionCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="✕" ToolTip="Quitar pedal" VerticalAlignment="Top" BorderThickness="0" FontSize="11"
+                                Command="{Binding DataContext.RemovePedalCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                    </Grid>
 
-                        <!-- Knobs -->
-                        <ItemsControl Grid.Row="2" ItemsSource="{Binding Parameters}" ItemTemplateSelector="{StaticResource ParamSelector}" Margin="0,4,0,0" HorizontalAlignment="Center">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" MaxWidth="180"/></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
+                    <!-- knobs -->
+                    <ItemsControl Grid.Row="2" ItemsSource="{Binding Parameters}" ItemTemplateSelector="{StaticResource ParamSelector}" Margin="4,6,4,0" HorizontalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" MaxWidth="176"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
 
-                        <!-- Footswitch y mover -->
-                        <Grid Grid.Row="3" Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource IconButton}" Content="◀" ToolTip="Mover a la izquierda" VerticalAlignment="Bottom"
-                                    Command="{Binding DataContext.MoveLeftCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                            <ToggleButton Grid.Column="1" Style="{StaticResource Footswitch}" IsChecked="{Binding Enabled, Mode=TwoWay}" ToolTip="Encender / apagar"/>
-                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="▶" ToolTip="Mover a la derecha" VerticalAlignment="Bottom"
-                                    Command="{Binding DataContext.MoveRightCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                        </Grid>
+                    <!-- footswitch -->
+                    <Grid Grid.Row="3" Margin="8,6,8,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Style="{StaticResource IconButton}" Content="◀" ToolTip="Mover a la izquierda" VerticalAlignment="Bottom" BorderThickness="0"
+                                Command="{Binding DataContext.MoveLeftCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                        <ToggleButton Grid.Column="1" Style="{StaticResource Footswitch}" IsChecked="{Binding Enabled, Mode=TwoWay}" ToolTip="Encender / apagar"/>
+                        <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="▶" ToolTip="Mover a la derecha" VerticalAlignment="Bottom" BorderThickness="0"
+                                Command="{Binding DataContext.MoveRightCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
                     </Grid>
                 </Grid>
             </Border>
@@ -84,17 +67,29 @@
         <Style x:Key="PedalContainer" TargetType="ContentPresenter">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Enabled}" Value="False">
-                    <Setter Property="Opacity" Value="0.62"/>
+                    <Setter Property="Opacity" Value="0.45"/>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <DataTemplate x:Key="PresetItemTemplate">
             <StackPanel Margin="0,1">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5"/>
-                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Dim}" Visibility="{Binding Subtitle, Converter={StaticResource NullToVis}}"/>
+                <TextBlock Text="{Binding Name}" FontSize="12.5"/>
+                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Dim}" FontSize="10.5" Visibility="{Binding Subtitle, Converter={StaticResource NullToVis}}"/>
             </StackPanel>
         </DataTemplate>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Dim}">
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Margin" Value="1,0,0,2"/>
+        </Style>
+
+        <Style x:Key="Switch" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+            <Setter Property="MinWidth" Value="46"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontFamily" Value="{StaticResource HeadFont}"/>
+        </Style>
     </Window.Resources>
 
     <Grid>
@@ -104,61 +99,62 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- ===================== BARRA SUPERIOR: AUDIO ===================== -->
-        <Border Grid.Row="0" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="14,10">
+        <!-- ===================== BARRA SUPERIOR ===================== -->
+        <Border Grid.Row="0" Background="{StaticResource PanelDeep}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="14,8">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
-                    <TextBlock Text="🎸" FontSize="22" VerticalAlignment="Center" Margin="0,0,8,0"/>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                    <Rectangle Width="3" Height="30" Fill="{StaticResource Accent}" Margin="0,0,10,0"/>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="PEDALERA VIRTUAL" FontSize="15" FontWeight="Bold" Foreground="{StaticResource Accent}"/>
-                        <TextBlock Text="{Binding CurrentPresetName}" Style="{StaticResource Dim}"/>
+                        <TextBlock Text="PEDALERA VIRTUAL" Style="{StaticResource Head}" FontSize="19" Foreground="White" Margin="0,0,0,-2"/>
+                        <TextBlock Text="{Binding CurrentPresetName}" Style="{StaticResource Dim}" FontSize="10.5"/>
                     </StackPanel>
                 </StackPanel>
 
                 <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-                    <StackPanel Margin="0,0,10,0">
-                        <TextBlock Text="Driver" Style="{StaticResource Dim}"/>
-                        <ComboBox Width="90" ItemsSource="{Binding BackendOptions}" SelectedIndex="{Binding BackendIndex}" IsEnabled="{Binding IsRunning, Converter={x:Static ui:InverseBoolConverter.Instance}}"/>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="DRIVER" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox Width="86" ItemsSource="{Binding BackendOptions}" SelectedIndex="{Binding BackendIndex}" IsEnabled="{Binding IsRunning, Converter={x:Static ui:InverseBoolConverter.Instance}}"/>
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,0" Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="Entrada (guitarra)" Style="{StaticResource Dim}"/>
-                        <ComboBox Width="230" ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"/>
+                    <StackPanel Margin="0,0,8,0" Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="ENTRADA" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox Width="220" ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="Name"/>
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,0" Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="Salida (altavoces / auriculares)" Style="{StaticResource Dim}"/>
-                        <ComboBox Width="230" ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Name"/>
+                    <StackPanel Margin="0,0,8,0" Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="SALIDA" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox Width="220" ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Name"/>
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,0" Visibility="{Binding IsAsio, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="Driver ASIO" Style="{StaticResource Dim}"/>
+                    <StackPanel Margin="0,0,8,0" Visibility="{Binding IsAsio, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="DRIVER ASIO" Style="{StaticResource FieldLabel}"/>
                         <ComboBox Width="260" ItemsSource="{Binding AsioDrivers}" SelectedItem="{Binding SelectedAsio}"/>
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,0">
-                        <TextBlock Text="Canal" Style="{StaticResource Dim}"/>
-                        <ComboBox Width="125" ItemsSource="{Binding ChannelOptions}" SelectedIndex="{Binding ChannelIndex}"/>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="CANAL" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox Width="118" ItemsSource="{Binding ChannelOptions}" SelectedIndex="{Binding ChannelIndex}"/>
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,0" Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="Buffer (ms)" Style="{StaticResource Dim}"/>
-                        <ComboBox Width="70" ItemsSource="{Binding BufferOptions}" SelectedItem="{Binding BufferMs}"/>
+                    <StackPanel Margin="0,0,8,0" Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="BUFFER MS" Style="{StaticResource FieldLabel}"/>
+                        <ComboBox Width="64" ItemsSource="{Binding BufferOptions}" SelectedItem="{Binding BufferMs}"/>
                     </StackPanel>
-                    <CheckBox Content="Modo exclusivo" IsChecked="{Binding Exclusive}" VerticalAlignment="Bottom" Margin="0,0,12,5"
+                    <CheckBox Content="Exclusivo" IsChecked="{Binding Exclusive}" VerticalAlignment="Bottom" Margin="2,0,12,6"
                               Visibility="{Binding IsWasapi, Converter={StaticResource BoolToVis}}"
-                              ToolTip="Toma el control total de la tarjeta para la mínima latencia. Si falla, cae automáticamente a modo compartido."/>
-                    <Button Content="↻" ToolTip="Volver a buscar dispositivos" Command="{Binding RefreshDevicesCommand}" VerticalAlignment="Bottom" Margin="0,0,8,0" Padding="8,4"/>
-                    <Button Content="Panel ASIO" Command="{Binding AsioPanelCommand}" VerticalAlignment="Bottom" Margin="0,0,8,0" Visibility="{Binding IsAsio, Converter={StaticResource BoolToVis}}"/>
-                    <Button Content="{Binding StartStopText}" Command="{Binding StartStopCommand}" Style="{StaticResource AccentButton}" VerticalAlignment="Bottom" MinWidth="130" FontSize="13"/>
+                              ToolTip="Modo exclusivo WASAPI: control total de la tarjeta para la mínima latencia. Si falla, cae a modo compartido."/>
+                    <Button Content="↻" ToolTip="Volver a buscar dispositivos" Command="{Binding RefreshDevicesCommand}" VerticalAlignment="Bottom" Margin="0,0,6,0" Padding="8,4"/>
+                    <Button Content="Panel ASIO" Command="{Binding AsioPanelCommand}" VerticalAlignment="Bottom" Margin="0,0,6,0" Visibility="{Binding IsAsio, Converter={StaticResource BoolToVis}}"/>
+                    <Button Content="{Binding StartStopText}" Command="{Binding StartStopCommand}" Style="{StaticResource AccentButton}" VerticalAlignment="Bottom" MinWidth="124" FontFamily="{StaticResource HeadFont}" FontSize="13"/>
                 </WrapPanel>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0" MinWidth="200">
-                    <TextBlock Text="{Binding ModeText}" Style="{StaticResource Dim}" TextAlignment="Right"/>
-                    <TextBlock Text="{Binding PerfText}" Style="{StaticResource Dim}" TextAlignment="Right"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0">
-                        <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="260" ToolTip="{Binding Updates.StatusText}"/>
-                        <Button Content="{Binding Updates.ButtonText}" Command="{Binding UpdateCommand}" Padding="8,3" FontSize="11"
+                    <TextBlock Text="{Binding ModeText}" Style="{StaticResource Dim}" FontSize="10.5" TextAlignment="Right"/>
+                    <TextBlock Text="{Binding PerfText}" Style="{StaticResource Dim}" FontSize="10.5" TextAlignment="Right"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,3,0,0">
+                        <TextBlock Text="{Binding Updates.StatusText}" Style="{StaticResource Dim}" FontSize="10.5" VerticalAlignment="Center" Margin="0,0,8,0" MaxWidth="240" ToolTip="{Binding Updates.StatusText}"/>
+                        <Button Content="{Binding Updates.ButtonText}" Command="{Binding UpdateCommand}" Padding="8,2" FontSize="10.5"
                                 ToolTip="Busca una versión nueva en GitHub. Si la hay, se descarga en segundo plano y se instala al reiniciar.">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -181,40 +177,38 @@
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="330"/>
+                <ColumnDefinition Width="300"/>
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="14,12,8,12">
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12,10,6,10">
                 <StackPanel>
 
-                    <!-- Entrada / afinador / fuentes de prueba -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <!-- Fila 1: entrada · afinador · fuente de prueba · grabador · metrónomo · salida -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,8">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
+                            <!-- entrada -->
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ui:LevelMeter Level="{Binding InputLevel}" Height="76" Margin="0,0,10,0" ToolTip="Nivel de entrada"/>
-                                <ui:Knob Label="Entrada" KnobSize="44" Value="{Binding Chain.InputGain.Value, Mode=TwoWay}" Minimum="{Binding Chain.InputGain.Min}" Maximum="{Binding Chain.InputGain.Max}"
+                                <ui:LevelMeter Level="{Binding InputLevel}" Height="70" Margin="0,0,8,0" ToolTip="Nivel de entrada"/>
+                                <ui:Knob Label="Entrada" KnobSize="40" Accent="{StaticResource Accent}" Value="{Binding Chain.InputGain.Value, Mode=TwoWay}" Minimum="{Binding Chain.InputGain.Min}" Maximum="{Binding Chain.InputGain.Max}"
                                          DefaultValue="{Binding Chain.InputGain.Default}" DisplayText="{Binding Chain.InputGain.DisplayText}" ToolTip="Ganancia de entrada. Sube hasta que el medidor llegue al amarillo al tocar fuerte."/>
                             </StackPanel>
 
-                            <!-- Afinador -->
-                            <Border Grid.Column="1" Background="#0F1216" CornerRadius="8" Padding="14,6" Margin="16,0" MinWidth="200" BorderBrush="{StaticResource Border}" BorderThickness="1">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-                                    <TextBlock Text="AFINADOR" Style="{StaticResource SectionTitle}" Margin="0" HorizontalAlignment="Center"/>
-                                    <TextBlock Grid.Row="1" Text="{Binding TunerNote}" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,-2,0,0">
+                            <!-- afinador -->
+                            <Border Grid.Column="1" Background="{StaticResource PanelDeep}" CornerRadius="3" Padding="12,4" Margin="10,0" MinWidth="170" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                <StackPanel>
+                                    <TextBlock Text="AFINADOR" Style="{StaticResource SectionTitle}" Margin="0" HorizontalAlignment="Center" FontSize="10" Foreground="{StaticResource TextDim}"/>
+                                    <TextBlock Text="{Binding TunerNote}" FontSize="32" HorizontalAlignment="Center" Margin="0,-3,0,0">
                                         <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Head}">
                                                 <Setter Property="Foreground" Value="{StaticResource Accent}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding TunerInTune}" Value="True">
@@ -224,185 +218,174 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <StackPanel Grid.Row="2">
-                                        <Grid Height="10" Width="180" Margin="0,2,0,2">
-                                            <Border Background="#1E232B" CornerRadius="5"/>
-                                            <Rectangle Width="2" Fill="#6A7282" HorizontalAlignment="Center"/>
-                                            <Ellipse Width="10" Height="10" HorizontalAlignment="Left" Visibility="{Binding TunerValid, Converter={StaticResource BoolToVis}}">
-                                                <Ellipse.Style>
-                                                    <Style TargetType="Ellipse">
-                                                        <Setter Property="Fill" Value="{StaticResource Accent}"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding TunerInTune}" Value="True">
-                                                                <Setter Property="Fill" Value="{StaticResource Green}"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Ellipse.Style>
-                                                <Ellipse.RenderTransform>
-                                                    <TranslateTransform X="{Binding TunerCents, Converter={x:Static ui:CentsToOffsetConverter.Instance}}"/>
-                                                </Ellipse.RenderTransform>
-                                            </Ellipse>
-                                        </Grid>
-                                        <TextBlock Text="{Binding TunerDetail}" Style="{StaticResource Dim}" HorizontalAlignment="Center" MinHeight="14"/>
-                                    </StackPanel>
-                                </Grid>
+                                    <Grid Height="8" Width="180" Margin="0,0,0,2">
+                                        <Border Background="#17181B" CornerRadius="2"/>
+                                        <Rectangle Width="2" Fill="{StaticResource Steel}" HorizontalAlignment="Center"/>
+                                        <Ellipse Width="10" Height="10" HorizontalAlignment="Left" Margin="0,-1,0,-1" Visibility="{Binding TunerValid, Converter={StaticResource BoolToVis}}">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{StaticResource Accent}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TunerInTune}" Value="True">
+                                                            <Setter Property="Fill" Value="{StaticResource Green}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                            <Ellipse.RenderTransform>
+                                                <TranslateTransform X="{Binding TunerCents, Converter={x:Static ui:CentsToOffsetConverter.Instance}}"/>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                    </Grid>
+                                    <TextBlock Text="{Binding TunerDetail}" Style="{StaticResource Dim}" FontSize="10" HorizontalAlignment="Center" MinHeight="13"/>
+                                </StackPanel>
                             </Border>
 
-                            <!-- Fuentes de prueba -->
-                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="8,0">
-                                <TextBlock Text="FUENTE DE PRUEBA (sin guitarra)" Style="{StaticResource SectionTitle}"/>
+                            <!-- fuente de prueba -->
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0">
+                                <TextBlock Text="FUENTE DE PRUEBA" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
                                 <WrapPanel>
-                                    <ToggleButton Content="🎵 Riff de demostración" IsChecked="{Binding DemoEnabled}" Margin="0,0,8,6"
-                                                  ToolTip="Reproduce una guitarra sintetizada en bucle a través de la cadena para que pruebes los sonidos sin conectar nada."/>
-                                    <Button Content="📂 Cargar pista limpia (DI)…" Command="{Binding LoadDiCommand}" Margin="0,0,8,6"
+                                    <ToggleButton Content="Riff demo" IsChecked="{Binding DemoEnabled}" Margin="0,0,6,4"
+                                                  ToolTip="Reproduce una guitarra sintetizada en bucle por la cadena, para probar sonidos sin conectar nada. La entrada de la tarjeta se ignora mientras está activo."/>
+                                    <Button Content="Cargar DI…" Command="{Binding LoadDiCommand}" Margin="0,0,6,4"
                                             ToolTip="Carga un WAV/MP3 de guitarra grabada sin efectos y la reproduce en bucle por la cadena."/>
-                                    <ToggleButton Content="{Binding DiText}" IsChecked="{Binding DiEnabled}" IsEnabled="{Binding HasDi}" Margin="0,0,8,6" ToolTip="Activar / desactivar la pista DI"/>
+                                    <ToggleButton Content="{Binding DiText}" IsChecked="{Binding DiEnabled}" IsEnabled="{Binding HasDi}" Margin="0,0,6,4" ToolTip="Activar / desactivar la pista DI" MaxWidth="160"/>
                                 </WrapPanel>
-                                <TextBlock Text="Con una fuente de prueba activa, la entrada de la tarjeta se ignora." Style="{StaticResource Dim}"/>
                             </StackPanel>
 
-                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ui:Knob Label="Salida" KnobSize="44" Value="{Binding Chain.OutputVolume.Value, Mode=TwoWay}" Minimum="{Binding Chain.OutputVolume.Min}" Maximum="{Binding Chain.OutputVolume.Max}"
+                            <!-- grabador -->
+                            <Border Grid.Column="3" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0" Padding="12,0" Margin="4,0">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="GRABADOR" Style="{StaticResource SectionTitle}" Margin="0,0,0,4"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Command="{Binding ToggleRecordCommand}" Content="{Binding RecordText}" MinWidth="118" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="12.5"
+                                                ToolTip="Graba a WAV de 24 bits en Documentos\Pedalera Virtual\Grabaciones. Guarda la señal procesada y, si está marcado, también la limpia.">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Setter Property="Background" Value="#1A0D0E"/>
+                                                    <Setter Property="BorderBrush" Value="#5A1A1E"/>
+                                                    <Setter Property="Foreground" Value="#FF6B66"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource Accent}"/>
+                                                            <Setter Property="BorderBrush" Value="#FF6B6B"/>
+                                                            <Setter Property="Foreground" Value="White"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <CheckBox Content="+ señal limpia" IsChecked="{Binding SaveClean}" IsEnabled="{Binding IsRecording, Converter={x:Static ui:InverseBoolConverter.Instance}}" FontSize="11"
+                                                      ToolTip="Crea un segundo archivo con la guitarra sin efectos, para reprocesarla después."/>
+                                            <Button Content="Abrir carpeta" Command="{Binding OpenRecordingsCommand}" Padding="6,2" FontSize="10.5" Margin="0,5,0,0" HorizontalAlignment="Left"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding RecordInfo}" Style="{StaticResource Dim}" FontSize="10" Margin="0,4,0,0" MaxWidth="250" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- metrónomo -->
+                            <Border Grid.Column="4" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0" Padding="12,0,8,0" Margin="4,0">
+                                <StackPanel VerticalAlignment="Center">
+                                    <Grid Margin="0,0,0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="METRÓNOMO" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding BeatsText}" FontSize="18" Margin="10,-4,10,0" VerticalAlignment="Center" FontFamily="Segoe UI Symbol">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding BeatFlash}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding MetronomeEnabled}" Content="{Binding MetronomeEnabled, Converter={StaticResource OnOffText}}"/>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:Knob Label="Tempo" KnobSize="40" Accent="{StaticResource Accent}" Value="{Binding Metronome.Bpm.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Bpm.Min}" Maximum="{Binding Metronome.Bpm.Max}"
+                                                 DefaultValue="{Binding Metronome.Bpm.Default}" DisplayText="{Binding Metronome.Bpm.DisplayText}"/>
+                                        <ui:Knob Label="Vol" KnobSize="40" Accent="{StaticResource Accent}" Value="{Binding Metronome.Volume.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Volume.Min}" Maximum="{Binding Metronome.Volume.Max}"
+                                                 DefaultValue="{Binding Metronome.Volume.Default}" DisplayText="{Binding Metronome.Volume.DisplayText}"/>
+                                        <StackPanel Margin="4,6,0,0" Width="64">
+                                            <TextBlock Text="COMPÁS" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                            <ComboBox ItemsSource="{Binding Metronome.Meter.Options}" SelectedIndex="{Binding Metronome.Meter.ChoiceIndex, Mode=TwoWay}" FontSize="11" MinHeight="23"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="6,6,0,0" Width="78">
+                                            <TextBlock Text="SONIDO" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+                                            <ComboBox ItemsSource="{Binding Metronome.Sound.Options}" SelectedIndex="{Binding Metronome.Sound.ChoiceIndex, Mode=TwoWay}" FontSize="11" MinHeight="23"/>
+                                        </StackPanel>
+                                        <Button Content="TAP" Command="{Binding TapTempoCommand}" Margin="8,10,0,0" Padding="12,6" FontFamily="{StaticResource HeadFont}" FontWeight="Bold" VerticalAlignment="Top"
+                                                ToolTip="Pulsa varias veces al ritmo de la canción para fijar el tempo"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- salida -->
+                            <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <ui:Knob Label="Salida" KnobSize="40" Accent="{StaticResource Accent}" Value="{Binding Chain.OutputVolume.Value, Mode=TwoWay}" Minimum="{Binding Chain.OutputVolume.Min}" Maximum="{Binding Chain.OutputVolume.Max}"
                                          DefaultValue="{Binding Chain.OutputVolume.Default}" DisplayText="{Binding Chain.OutputVolume.DisplayText}" ToolTip="Volumen general de salida"/>
-                                <ui:LevelMeter Level="{Binding OutputLevel}" Height="76" Margin="10,0,0,0" ToolTip="Nivel de salida"/>
+                                <ui:LevelMeter Level="{Binding OutputLevel}" Height="70" Margin="8,0,0,0" ToolTip="Nivel de salida"/>
                             </StackPanel>
                         </Grid>
                     </Border>
 
-                    <!-- Grabador y metrónomo -->
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,6,0" Padding="12,10">
-                            <StackPanel>
-                                <TextBlock Text="GRABADOR" Style="{StaticResource SectionTitle}"/>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Command="{Binding ToggleRecordCommand}" Content="{Binding RecordText}" MinWidth="150" Padding="12,8" FontSize="13" FontWeight="SemiBold"
-                                            ToolTip="Graba lo que tocas a WAV de 24 bits en Documentos\Pedalera Virtual\Grabaciones">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                <Setter Property="Background" Value="#7A1F1F"/>
-                                                <Setter Property="BorderBrush" Value="#A12B2B"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource Red}"/>
-                                                        <Setter Property="BorderBrush" Value="#FF6B6B"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                                        <CheckBox Content="Guardar también la señal limpia (DI)" IsChecked="{Binding SaveClean}" IsEnabled="{Binding IsRecording, Converter={x:Static ui:InverseBoolConverter.Instance}}"
-                                                  ToolTip="Crea un segundo archivo con la guitarra sin efectos, para reprocesarla después con otro sonido."/>
-                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <Button Content="📁 Abrir grabaciones" Command="{Binding OpenRecordingsCommand}" Padding="8,3" FontSize="11"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </StackPanel>
-                                <TextBlock Text="{Binding RecordInfo}" Style="{StaticResource Dim}" Margin="0,8,0,0" MinHeight="14"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="6,0,0,0" Padding="12,10">
-                            <StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="METRÓNOMO" Style="{StaticResource SectionTitle}" VerticalAlignment="Center"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding BeatsText}" FontSize="22" Margin="14,-6,0,0" VerticalAlignment="Center" FontFamily="Segoe UI Symbol">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                                <Setter Property="Foreground" Value="{StaticResource TextDim}"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding BeatFlash}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource Accent}"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                    <ToggleButton Grid.Column="2" IsChecked="{Binding MetronomeEnabled}" Content="{Binding MetronomeEnabled, Converter={StaticResource OnOffText}}" MinWidth="52" VerticalAlignment="Top"/>
-                                </Grid>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                    <ui:Knob Label="Tempo" KnobSize="44" Value="{Binding Metronome.Bpm.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Bpm.Min}" Maximum="{Binding Metronome.Bpm.Max}"
-                                             DefaultValue="{Binding Metronome.Bpm.Default}" DisplayText="{Binding Metronome.Bpm.DisplayText}"/>
-                                    <ui:Knob Label="Volumen" KnobSize="44" Value="{Binding Metronome.Volume.Value, Mode=TwoWay}" Minimum="{Binding Metronome.Volume.Min}" Maximum="{Binding Metronome.Volume.Max}"
-                                             DefaultValue="{Binding Metronome.Volume.Default}" DisplayText="{Binding Metronome.Volume.DisplayText}"/>
-                                    <StackPanel Margin="10,6,0,0" Width="96">
-                                        <TextBlock Text="Compás" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-                                        <ComboBox ItemsSource="{Binding Metronome.Meter.Options}" SelectedIndex="{Binding Metronome.Meter.ChoiceIndex, Mode=TwoWay}" FontSize="11" MinHeight="24"/>
-                                    </StackPanel>
-                                    <StackPanel Margin="8,6,0,0" Width="96">
-                                        <TextBlock Text="Sonido" FontSize="10.5" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-                                        <ComboBox ItemsSource="{Binding Metronome.Sound.Options}" SelectedIndex="{Binding Metronome.Sound.ChoiceIndex, Mode=TwoWay}" FontSize="11" MinHeight="24"/>
-                                    </StackPanel>
-                                    <Button Content="TAP" Command="{Binding TapTempoCommand}" Margin="12,10,0,0" Padding="14,8" FontWeight="Bold" VerticalAlignment="Top"
-                                            ToolTip="Pulsa varias veces al ritmo de la canción para fijar el tempo"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-
-                    <!-- Pedalera -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="12,10">
+                    <!-- Fila 2: pedalera -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,8,12,6">
                         <StackPanel>
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="PEDALERA" Style="{StaticResource SectionTitle}" Margin="0,0,10,0"/>
-                                    <TextBlock Text="La señal fluye de izquierda a derecha. Los pedales marcados LOOP suenan después del amplificador." Style="{StaticResource Dim}" VerticalAlignment="Center"/>
-                                </StackPanel>
+                                <TextBlock Text="PEDALERA" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0"
+                                           ToolTip="La señal fluye de izquierda a derecha. Los pedales marcados LOOP suenan después del amplificador."/>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <ComboBox Width="190" ItemsSource="{Binding EffectCatalog}" SelectedItem="{Binding EffectToAdd}" Margin="0,0,6,0">
+                                    <ComboBox Width="180" ItemsSource="{Binding EffectCatalog}" SelectedItem="{Binding EffectToAdd}" Margin="0,0,6,0">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" ToolTip="{Binding Description}">
-                                                    <Border Width="10" Height="10" CornerRadius="5" Margin="0,0,8,0" Background="{Binding Color, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center"/>
+                                                    <Rectangle Width="3" Height="12" Margin="0,0,8,0" Fill="{Binding Color, Converter={StaticResource HexToBrush}, ConverterParameter=1.25}" VerticalAlignment="Center"/>
                                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
                                                     <TextBlock Text="{Binding Category}" Style="{StaticResource Dim}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
-                                    <Button Content="＋ Añadir pedal" Command="{Binding AddPedalCommand}" Style="{StaticResource AccentButton}" Margin="0,0,6,0"/>
-                                    <Button Content="Vaciar" Command="{Binding ClearPedalsCommand}" ToolTip="Quitar todos los pedales"/>
+                                    <Button Content="+ Añadir" Command="{Binding AddPedalCommand}" Style="{StaticResource AccentButton}" Margin="0,0,6,0" Padding="12,4"/>
+                                    <Button Content="Vaciar" Command="{Binding ClearPedalsCommand}" ToolTip="Quitar todos los pedales" Padding="10,4"/>
                                 </StackPanel>
                             </Grid>
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly">
-                                <StackPanel Orientation="Horizontal" MinHeight="150">
-                                    <Border Width="46" Margin="0,4,2,4" CornerRadius="8" Background="#0F1216" BorderBrush="{StaticResource Border}" BorderThickness="1">
-                                        <TextBlock Text="IN" FontWeight="Bold" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" MinHeight="140">
+                                    <Border Width="34" Margin="0,2,2,2" CornerRadius="3" Background="{StaticResource PanelDeep}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                        <TextBlock Text="IN" Style="{StaticResource Head}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                     <ItemsControl ItemsSource="{Binding Pedals}" ItemTemplate="{StaticResource PedalTemplate}" ItemContainerStyle="{StaticResource PedalContainer}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                     </ItemsControl>
-                                    <Border Width="200" Margin="6,4" CornerRadius="10" Background="#14171C" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                                    <Border Width="182" Margin="4,2" CornerRadius="4" Background="Transparent" BorderBrush="{StaticResource Border}" BorderThickness="1"
                                             Visibility="{Binding Pedals.Count, Converter={x:Static ui:ZeroToVisibilityConverter.Instance}}">
-                                        <TextBlock Text="Sin pedales. Elige uno en la lista y pulsa Añadir, o carga un preset." Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="12"/>
+                                        <TextBlock Text="Sin pedales. Elige uno y pulsa Añadir, o carga un preset." Style="{StaticResource Dim}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="14"/>
                                     </Border>
-                                    <Border Width="46" Margin="2,4,0,4" CornerRadius="8" Background="#0F1216" BorderBrush="{StaticResource Border}" BorderThickness="1">
-                                        <TextBlock Text="AMP" FontWeight="Bold" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Width="34" Margin="2,2,0,2" CornerRadius="3" Background="{StaticResource PanelDeep}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                        <TextBlock Text="AMP" Style="{StaticResource Head}" Foreground="{StaticResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
                             </ScrollViewer>
                         </StackPanel>
                     </Border>
 
-                    <!-- Amplificador + Gabinete -->
+                    <!-- Fila 3: amplificador · gabinete -->
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
@@ -410,45 +393,33 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- AMP -->
-                        <Border Grid.Column="0" Margin="0,0,6,0" CornerRadius="10" BorderThickness="1" BorderBrush="#4A4035" Padding="14,12">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#2B2622" Offset="0"/>
-                                    <GradientStop Color="#1C1917" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,5,0" BorderThickness="1,3,1,1" BorderBrush="{StaticResource Border}">
+                            <Border.Resources>
+                                <Style TargetType="Border" BasedOn="{StaticResource Card}"/>
+                            </Border.Resources>
                             <StackPanel>
-                                <Grid Margin="0,0,0,8">
+                                <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="AMPLIFICADOR" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Amps}" SelectedItem="{Binding Amp.Model}" MaxWidth="340" HorizontalAlignment="Left" MinWidth="240">
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Amps}" SelectedItem="{Binding Amp.Model}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="230">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel ToolTip="{Binding Description}">
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                    <TextBlock Style="{StaticResource Dim}">
+                                                    <TextBlock Text="{Binding Name}"/>
+                                                    <TextBlock Style="{StaticResource Dim}" FontSize="10">
                                                         <Run Text="{Binding Inspiration, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Style, Mode=OneWay}"/>
                                                     </TextBlock>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
-                                    <ToggleButton Grid.Column="2" IsChecked="{Binding Amp.Enabled}" Content="{Binding Amp.Enabled, Converter={StaticResource OnOffText}}" MinWidth="52" ToolTip="Encender / apagar el amplificador (bypass)"/>
+                                    <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Amp.Enabled}" Content="{Binding Amp.Enabled, Converter={StaticResource OnOffText}}" ToolTip="Encender / apagar el amplificador (bypass)"/>
                                 </Grid>
-                                <TextBlock Text="{Binding Amp.Model.Description}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8" MinHeight="30"/>
-                                <!-- rejilla -->
-                                <Border Height="6" Margin="0,0,0,8" CornerRadius="3">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#6B5B45" Offset="0"/>
-                                            <GradientStop Color="#3A3128" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
+                                <TextBlock Text="{Binding Amp.Model.Description}" Style="{StaticResource Dim}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,6" MinHeight="28"/>
                                 <ItemsControl ItemsSource="{Binding Amp.Parameters}" ItemTemplateSelector="{StaticResource ParamSelector}" HorizontalAlignment="Center">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/></ItemsPanelTemplate>
@@ -458,62 +429,56 @@
                         </Border>
 
                         <!-- CAB + MICS -->
-                        <Border Grid.Column="1" Margin="6,0,0,0" CornerRadius="10" BorderThickness="1" BorderBrush="#3A3F47" Padding="14,12">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#23272E" Offset="0"/>
-                                    <GradientStop Color="#171A1F" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="5,0,0,0" BorderThickness="1,3,1,1" BorderBrush="{StaticResource Border}">
                             <StackPanel>
-                                <Grid Margin="0,0,0,8">
+                                <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="GABINETE Y MICROFONEO" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Cabinets}" SelectedItem="{Binding Cab.Cabinet}" MaxWidth="340" HorizontalAlignment="Left" MinWidth="220"
+                                    <ComboBox Grid.Column="1" ItemsSource="{Binding Cabinets}" SelectedItem="{Binding Cab.Cabinet}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="200"
                                               IsEnabled="{Binding Cab.UsingIr, Converter={x:Static ui:InverseBoolConverter.Instance}}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
                                                 <StackPanel ToolTip="{Binding Description}">
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                    <TextBlock Text="{Binding Inspiration}" Style="{StaticResource Dim}"/>
+                                                    <TextBlock Text="{Binding Name}"/>
+                                                    <TextBlock Text="{Binding Inspiration}" Style="{StaticResource Dim}" FontSize="10"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
-                                    <ToggleButton Grid.Column="2" IsChecked="{Binding Cab.Enabled}" Content="{Binding Cab.Enabled, Converter={StaticResource OnOffText}}" MinWidth="52" ToolTip="Encender / apagar la simulación de gabinete (apágalo si usas un ampli real)"/>
+                                    <ToggleButton Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Cab.Enabled}" Content="{Binding Cab.Enabled, Converter={StaticResource OnOffText}}" ToolTip="Encender / apagar la simulación de gabinete (apágalo si usas un ampli real)"/>
                                 </Grid>
-                                <TextBlock Text="{Binding Cab.Cabinet.Description}" Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,0,0,8" MinHeight="30"/>
+                                <TextBlock Text="{Binding Cab.Cabinet.Description}" Style="{StaticResource Dim}" FontSize="10.5" TextWrapping="Wrap" Margin="0,0,0,6" MinHeight="28"/>
 
-                                <Grid Margin="0,0,0,6">
+                                <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,6,0">
-                                        <TextBlock Text="Micrófono A" Style="{StaticResource Dim}"/>
+                                    <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                        <TextBlock Text="MIC A" Style="{StaticResource FieldLabel}"/>
                                         <ComboBox ItemsSource="{Binding Mics}" SelectedItem="{Binding Cab.MicA}">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
                                                     <StackPanel ToolTip="{Binding Description}">
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                        <TextBlock Text="{Binding Inspiration}" Style="{StaticResource Dim}"/>
+                                                        <TextBlock Text="{Binding Name}"/>
+                                                        <TextBlock Text="{Binding Inspiration}" Style="{StaticResource Dim}" FontSize="10"/>
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                     </StackPanel>
-                                    <StackPanel Grid.Column="1" Margin="6,0,0,0">
-                                        <TextBlock Text="Micrófono B" Style="{StaticResource Dim}"/>
+                                    <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                        <TextBlock Text="MIC B" Style="{StaticResource FieldLabel}"/>
                                         <ComboBox ItemsSource="{Binding Mics}" SelectedItem="{Binding Cab.MicB}">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate>
                                                     <StackPanel ToolTip="{Binding Description}">
-                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
-                                                        <TextBlock Text="{Binding Inspiration}" Style="{StaticResource Dim}"/>
+                                                        <TextBlock Text="{Binding Name}"/>
+                                                        <TextBlock Text="{Binding Inspiration}" Style="{StaticResource Dim}" FontSize="10"/>
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
@@ -521,26 +486,25 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <ItemsControl ItemsSource="{Binding Cab.Parameters}" ItemTemplateSelector="{StaticResource ParamSelector}" HorizontalAlignment="Center">
+                                <ItemsControl ItemsSource="{Binding Cab.Parameters}" ItemTemplateSelector="{StaticResource ParamSelector}" HorizontalAlignment="Center"
+                                              ToolTip="Mezcla A/B: 0 = solo mic A, 1 = solo mic B. Posición: 0 = centro del cono (brillante), 1 = borde (oscuro). Distancia: 0 = pegado (más graves), 1 = lejos (más sala).">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/></ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
-                                <TextBlock Style="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,2,0,8"
-                                           Text="Mezcla A/B: 0 = solo mic A, 1 = solo mic B. Posición: 0 = centro del cono (brillante), 1 = borde (oscuro). Distancia: 0 = pegado (más graves), 1 = lejos (más sala)."/>
 
-                                <Grid>
+                                <Grid Margin="0,4,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Respuesta al impulso (IR)" Style="{StaticResource Dim}"/>
-                                        <TextBlock Text="{Binding Cab.IrDisplay}" FontSize="12"/>
+                                        <TextBlock Text="IR" Style="{StaticResource FieldLabel}"/>
+                                        <TextBlock Text="{Binding Cab.IrDisplay}" FontSize="11.5"/>
                                     </StackPanel>
-                                    <Button Grid.Column="1" Content="📂 Cargar IR…" Command="{Binding LoadIrCommand}" Margin="6,0" ToolTip="Usa una IR real (.wav) de gabinete en lugar del gabinete sintetizado. Los micrófonos siguen aplicando su color."/>
-                                    <Button Grid.Column="2" Content="Quitar" Command="{Binding ClearIrCommand}" Visibility="{Binding Cab.UsingIr, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Grid.Column="1" Content="Cargar IR…" Command="{Binding LoadIrCommand}" Margin="6,0" Padding="10,4" ToolTip="Usa una respuesta al impulso real (.wav) de gabinete en lugar del gabinete sintetizado. Los micrófonos siguen aplicando su color."/>
+                                    <Button Grid.Column="2" Content="Quitar" Command="{Binding ClearIrCommand}" Padding="10,4" Visibility="{Binding Cab.UsingIr, Converter={StaticResource BoolToVis}}"/>
                                 </Grid>
                             </StackPanel>
                         </Border>
@@ -549,7 +513,7 @@
             </ScrollViewer>
 
             <!-- ===================== PRESETS ===================== -->
-            <Border Grid.Column="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0" Padding="12">
+            <Border Grid.Column="1" Background="{StaticResource PanelDeep}" BorderBrush="{StaticResource Border}" BorderThickness="1,0,0,0" Padding="12,10">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -558,12 +522,12 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="SONIDOS PREDETERMINADOS" Style="{StaticResource SectionTitle}"/>
+                    <TextBlock Text="SONIDOS" Style="{StaticResource SectionTitle}"/>
                     <TextBox Grid.Row="1" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" ToolTip="Buscar por artista, canción, nombre o estilo">
                         <TextBox.Resources>
                             <VisualBrush x:Key="hint" AlignmentX="Left" AlignmentY="Center" Stretch="None">
                                 <VisualBrush.Visual>
-                                    <TextBlock Text="  Buscar artista, canción o estilo…" Foreground="#6A7282" FontSize="12"/>
+                                    <TextBlock Text="  Buscar artista, canción o estilo…" Foreground="#4E535B" FontSize="12"/>
                                 </VisualBrush.Visual>
                             </VisualBrush>
                         </TextBox.Resources>
@@ -583,43 +547,43 @@
                             <GroupStyle>
                                 <GroupStyle.HeaderTemplate>
                                     <DataTemplate>
-                                        <Border Background="#1A1D23" CornerRadius="4" Padding="8,4" Margin="2,8,2,2">
-                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource Accent}"/>
+                                        <Border BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1" Padding="2,3" Margin="0,10,0,3">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Head}" FontSize="11" Foreground="{StaticResource Accent}"/>
                                         </Border>
                                     </DataTemplate>
                                 </GroupStyle.HeaderTemplate>
                             </GroupStyle>
                         </ListBox.GroupStyle>
                     </ListBox>
-                    <Border Grid.Row="3" Background="#14171C" CornerRadius="6" Padding="10,8" Margin="0,8,0,8" MinHeight="70">
-                        <TextBlock Text="{Binding SelectedPresetDescription}" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11.5"/>
+                    <Border Grid.Row="3" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="2,8,2,8" Margin="0,8,0,4" MinHeight="64">
+                        <TextBlock Text="{Binding SelectedPresetDescription}" Style="{StaticResource Dim}" TextWrapping="Wrap" FontSize="11"/>
                     </Border>
                     <StackPanel Grid.Row="4">
-                        <Button Content="▶  Cargar preset" Command="{Binding LoadPresetCommand}" Style="{StaticResource AccentButton}" Margin="0,0,0,8" Padding="10,7"/>
+                        <Button Content="CARGAR" Command="{Binding LoadPresetCommand}" Style="{StaticResource AccentButton}" Margin="0,0,0,6" Padding="10,6" FontFamily="{StaticResource HeadFont}" FontSize="13"/>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <TextBox Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Nombre con el que se guardará tu sonido actual"/>
-                            <Button Grid.Column="1" Content="💾 Guardar" Command="{Binding SavePresetCommand}" Margin="6,0,0,0" ToolTip="Guarda la cadena actual (pedales, ampli y gabinete) como preset tuyo"/>
+                            <Button Grid.Column="1" Content="Guardar" Command="{Binding SavePresetCommand}" Margin="6,0,0,0" ToolTip="Guarda la cadena actual (pedales, ampli y gabinete) como preset tuyo"/>
                         </Grid>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Content="🗑 Eliminar" Command="{Binding DeletePresetCommand}" Margin="0,0,3,0"/>
-                            <Button Grid.Column="1" Content="📁 Carpeta" Command="{Binding OpenPresetsFolderCommand}" Margin="3,0,0,0" ToolTip="Abrir la carpeta donde se guardan tus presets"/>
+                            <Button Content="Eliminar" Command="{Binding DeletePresetCommand}" Margin="0,0,3,0"/>
+                            <Button Grid.Column="1" Content="Carpeta" Command="{Binding OpenPresetsFolderCommand}" Margin="3,0,0,0" ToolTip="Abrir la carpeta donde se guardan tus presets"/>
                         </Grid>
                     </StackPanel>
                 </Grid>
             </Border>
         </Grid>
 
-        <!-- ===================== BARRA DE ESTADO ===================== -->
-        <Border Grid.Row="2" Background="#111317" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="14,6">
-            <TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" FontSize="11.5"/>
+        <!-- ===================== ESTADO ===================== -->
+        <Border Grid.Row="2" Background="{StaticResource PanelDeep}" BorderBrush="{StaticResource Border}" BorderThickness="0,1,0,0" Padding="14,4">
+            <TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" FontSize="11"/>
         </Border>
     </Grid>
 </Window>

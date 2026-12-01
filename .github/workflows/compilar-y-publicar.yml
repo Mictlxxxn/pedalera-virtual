@@ -79,6 +79,26 @@ jobs:
           path: selftest.txt
           if-no-files-found: ignore
 
+      - name: Captura de la interfaz
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "build/publish/PedaleraVirtual.exe" -ArgumentList "--screenshot", "captura.png" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); Write-Host "::warning::La captura tardó demasiado" }
+          if (Test-Path captura.png.error.txt) { Get-Content captura.png.error.txt; Write-Host "::warning::La captura falló" }
+          elseif (Test-Path captura.png) { Write-Host "Captura generada: $((Get-Item captura.png).Length) bytes" }
+          else { Write-Host "::warning::No se generó la captura" }
+
+      - name: Guardar captura de la interfaz
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captura-${{ steps.ver.outputs.version }}
+          path: |
+            captura.png
+            captura.png.error.txt
+          if-no-files-found: ignore
+
       # ---------- Empaquetado (etiquetas y ensayos manuales) ----------
       - name: Instalar Velopack
         if: steps.ver.outputs.empaquetar == 'true'

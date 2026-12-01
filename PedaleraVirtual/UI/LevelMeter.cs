@@ -29,7 +29,7 @@ public sealed class LevelMeter : Control
     protected override void OnRender(DrawingContext dc)
     {
         var w = ActualWidth; var h = ActualHeight;
-        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(0x12, 0x14, 0x18)), null, new Rect(0, 0, w, h), 3, 3);
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(0x06, 0x06, 0x07)), null, new Rect(0, 0, w, h), 2, 2);
         // Conversión a dB para una escala útil (-60..0)
         double ToPos(double lin)
         {
@@ -45,9 +45,10 @@ public sealed class LevelMeter : Control
         {
             double frac = (i + 1) / (double)segs;
             var y = h - gap - (i + 1) * (segH + gap) + gap;
-            Color c = frac > 0.92 ? Color.FromRgb(0xE5, 0x3E, 0x3E) : frac > 0.75 ? Color.FromRgb(0xE8, 0xA3, 0x3D) : Color.FromRgb(0x3F, 0xC3, 0x6B);
+            // Acero para el rango normal, ámbar cerca del límite, rojo al saturar.
+            Color c = frac > 0.92 ? Color.FromRgb(0xE0, 0x30, 0x2F) : frac > 0.78 ? Color.FromRgb(0xD9, 0x9A, 0x3A) : Color.FromRgb(0xA7, 0xAD, 0xB5);
             bool on = lvl >= frac - 1e-9;
-            var brush = new SolidColorBrush(on ? c : Color.FromArgb(0x30, c.R, c.G, c.B));
+            var brush = new SolidColorBrush(on ? c : Color.FromArgb(0x22, c.R, c.G, c.B));
             dc.DrawRectangle(brush, null, new Rect(2, y, w - 4, segH));
         }
         if (peak > 0.01)
