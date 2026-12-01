@@ -68,7 +68,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
+          # actions/checkout deja la etiqueta como ligera; recuperamos la anotada para leer su mensaje.
+          git fetch --force origin "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}"
           $notas = (git tag -l --format='%(contents)' "${{ github.ref_name }}") -join "`n"
+          $notas = ($notas -split "`n" | Where-Object { $_ -notmatch '^-----BEGIN' } ) -join "`n"
           if ([string]::IsNullOrWhiteSpace($notas)) { $notas = "Versión ${{ steps.ver.outputs.version }}" }
           Set-Content -Path notas.md -Value $notas -Encoding utf8
           Get-Content notas.md
