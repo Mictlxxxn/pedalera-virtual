@@ -167,6 +167,49 @@ public static class SelfTest
         }
 
         sb.AppendLine();
+        sb.AppendLine("Looper:");
+        {
+            var lp = new Looper();
+            lp.Prepare(fs);
+            var inp = new float[block]; var outp = new float[block];
+            int blocks1s = fs / block;
+            // 1) Grabar 1 s de seno de 220 Hz (sin batería: sin cuantizar)
+            lp.TapRecord();
+            float outWhileRec = 0;
+            for (int b = 0; b < blocks1s; b++)
+            {
+                for (int i = 0; i < block; i++) inp[i] = 0.5f * MathF.Sin(2 * MathF.PI * 220 * (b * block + i) / fs);
+                lp.Process(inp, outp, -1, false);
+                foreach (var s in outp) outWhileRec = MathF.Max(outWhileRec, MathF.Abs(s));
+            }
+            lp.TapRecord(); // cerrar
+            // 2) Reproducir 1 s con entrada en silencio y comparar con lo grabado (tras el fundido inicial)
+            Array.Clear(inp);
+            float maxErr = 0, peakOut = 0;
+            for (int b = 0; b < blocks1s; b++)
+            {
+                lp.Process(inp, outp, -1, false);
+                for (int i = 0; i < block; i++)
+                {
+                    int n = b * block + i;
+                    peakOut = MathF.Max(peakOut, MathF.Abs(outp[i]));
+                    if (n > fs / 4) maxErr = MathF.Max(maxErr, MathF.Abs(outp[i] - 0.8f * 0.5f * MathF.Sin(2 * MathF.PI * 220 * n / fs)));
+                }
+            }
+            bool ok1 = lp.State == LooperState.Playing && MathF.Abs(lp.LengthSeconds - 1f) < 0.02f && lp.Layers == 1 && outWhileRec == 0 && maxErr < 0.01f;
+            // 3) Sobregrabar una capa y deshacerla
+            lp.TapRecord(); lp.Process(inp, outp, -1, false); // entra en sobregrabación
+            for (int b = 0; b < blocks1s; b++) lp.Process(inp, outp, -1, false);
+            lp.TapRecord(); lp.Process(inp, outp, -1, false); // fin de capa
+            int layersAfter = lp.Layers; bool hasUndo = lp.HasUndo;
+            lp.Undo();
+            bool ok2 = layersAfter == 2 && hasUndo && lp.Layers == 1 && !lp.HasUndo;
+            if (!ok1 || !ok2) failures++;
+            sb.AppendLine($"  Grabar 1 s → longitud {lp.LengthSeconds:0.000} s, salida durante grabación {outWhileRec:0.000}, error de reproducción {maxErr:0.0000}  {(ok1 ? "OK" : "FALLO")}");
+            sb.AppendLine($"  Sobregrabar → capas {layersAfter} (esperadas 2), deshacer → capas {lp.Layers} (esperada 1)  {(ok2 ? "OK" : "FALLO")}");
+        }
+
+        sb.AppendLine();
         sb.AppendLine(failures == 0 ? "RESULTADO: TODO OK" : $"RESULTADO: {failures} fallo(s)");
         File.WriteAllText(outFile, sb.ToString());
         return failures == 0 ? 0 : 1;

@@ -134,6 +134,8 @@ public sealed class DrumMachine : INotifyPropertyChanged
 
     /// <summary>Paso actual (0..Steps-1) o -1 si está parada.</summary>
     public int CurrentStep => _stepForUi;
+    /// <summary>Índice, dentro del último bloque generado, donde empezó un compás; -1 si ninguno. Lo usa el looper para sincronizar.</summary>
+    public int LastBarStartIndex { get; private set; } = -1;
     /// <summary>Índice de la sección que suena (modo canción) o -1.</summary>
     public int CurrentSection => _sectionForUi;
     public int CurrentRepeat => _repeatForUi;
@@ -199,6 +201,7 @@ public sealed class DrumMachine : INotifyPropertyChanged
     public bool Generate(Span<float> buf)
     {
         buf.Clear();
+        LastBarStartIndex = -1;
         if (!_playing) return false;
         var fs = _fs;
         var vol = Volume.Value * Volume.Value;
@@ -257,6 +260,7 @@ public sealed class DrumMachine : INotifyPropertyChanged
                 _stepForUi = _step;
                 _sectionForUi = sections != null ? _sectionIdx : -1;
                 _repeatForUi = _repeatIdx;
+                if (_step % 16 == 0 && LastBarStartIndex < 0) LastBarStartIndex = i;
                 bool swung = swingDelay > 0 && (_step % 4) == 2;
                 var grid = cur.Grid;
                 for (int t = 0; t < TrackCount; t++)

@@ -163,6 +163,52 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         set { Metronome.Enabled = value; Raise(); if (!value) { BeatsText = ""; BeatFlash = false; } }
     }
 
+    // ---- Looper ----
+    public Looper Looper => Engine.Looper;
+    public RelayCommand LooperRecordCommand { get; }
+    public RelayCommand LooperPlayCommand { get; }
+    public RelayCommand LooperUndoCommand { get; }
+    public RelayCommand LooperClearCommand { get; }
+    private string _looperStatus = "Vacío";
+    public string LooperStatus { get => _looperStatus; set => Set(ref _looperStatus, value); }
+    private string _looperRecordText = "●  Grabar loop";
+    public string LooperRecordText { get => _looperRecordText; set => Set(ref _looperRecordText, value); }
+    private string _looperPlayText = "▶  Tocar";
+    public string LooperPlayText { get => _looperPlayText; set => Set(ref _looperPlayText, value); }
+    private double _looperPosition;
+    public double LooperPosition { get => _looperPosition; set => Set(ref _looperPosition, value); }
+    private bool _looperActive;
+    public bool LooperActive { get => _looperActive; set => Set(ref _looperActive, value); }
+    private bool _looperRecording;
+    public bool LooperRecording { get => _looperRecording; set => Set(ref _looperRecording, value); }
+    public bool LooperSync { get => Looper.SyncToDrums; set { Looper.SyncToDrums = value; Raise(); } }
+
+    private void UpdateLooper()
+    {
+        var st = Looper.State;
+        LooperPosition = Looper.Position;
+        LooperActive = st is LooperState.Playing or LooperState.Overdubbing;
+        LooperRecording = st is LooperState.Recording or LooperState.Overdubbing;
+        string wait = Looper.IsWaitingForBar && Drums.Playing && Looper.SyncToDrums ? " · esperando compás" : "";
+        LooperRecordText = st switch
+        {
+            LooperState.Empty => "●  Grabar loop",
+            LooperState.Recording => "■  Cerrar loop",
+            LooperState.Overdubbing => "■  Fin de capa",
+            _ => "●  Sobregrabar",
+        };
+        LooperPlayText = LooperActive ? "■  Parar" : "▶  Tocar";
+        string bars = Looper.Bars > 0 ? $" · {Looper.Bars} {(Looper.Bars == 1 ? "compás" : "compases")}" : "";
+        LooperStatus = st switch
+        {
+            LooperState.Empty => "Vacío" + wait,
+            LooperState.Recording => $"Grabando… {Looper.RecordedSeconds:0.0} s" + wait,
+            LooperState.Overdubbing => $"Sobregrabando capa {Looper.Layers} · {Looper.LengthSeconds:0.0} s{bars}" + wait,
+            LooperState.Playing => $"Loop {Looper.LengthSeconds:0.0} s{bars} · {Looper.Layers} {(Looper.Layers == 1 ? "capa" : "capas")}" + wait,
+            _ => $"Parado · {Looper.LengthSeconds:0.0} s{bars} · {Looper.Layers} {(Looper.Layers == 1 ? "capa" : "capas")}" + wait,
+        };
+    }
+
     // ---- Batería ----
     public DrumMachine Drums => Engine.Drums;
     public ObservableCollection<DrumPattern> DrumPatterns { get; } = new();
@@ -551,6 +597,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         if (SelectedDrumPattern != null) { Drums.LoadPattern(SelectedDrumPattern); NewDrumName = SelectedDrumPattern.Name + " (mío)"; }
         RebuildDrumGrid();
 
+        LooperRecordCommand = new RelayCommand(() => { if (!IsRunning) { Status = "Inicia el audio para usar el looper."; return; } Looper.TapRecord(); UpdateLooper(); });
+        LooperPlayCommand = new RelayCommand(() => { Looper.TapPlay(); UpdateLooper(); });
+        LooperUndoCommand = new RelayCommand(() => { Looper.Undo(); UpdateLooper(); Status = "Última capa del loop deshecha."; }, () => Looper.HasUndo);
+        LooperClearCommand = new RelayCommand(() => { Looper.Clear(); UpdateLooper(); }, () => Looper.HasLoop || Looper.State == LooperState.Recording);
+
         ToggleRecordCommand = new RelayCommand(ToggleRecord);
         OpenRecordingsCommand = new RelayCommand(() =>
         {
@@ -688,6 +739,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IDisposable
         }
 
         UpdateDrumStep();
+        UpdateLooper();
 
         if (Metronome.Enabled)
         {

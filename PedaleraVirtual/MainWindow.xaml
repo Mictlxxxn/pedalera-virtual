@@ -342,6 +342,70 @@
                         </Grid>
                     </Border>
 
+                    <!-- Looper -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="LOOPER" Style="{StaticResource SectionTitle}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <Button Content="{Binding LooperRecordText}" Command="{Binding LooperRecordCommand}" MinWidth="128" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="13"
+                                        ToolTip="Primera pulsación: empieza a grabar el loop. Segunda: lo cierra y empieza a sonar. Después: sobregraba capas encima. Con la batería sonando, todo se alinea al inicio de compás.">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Setter Property="Background" Value="#1A0D0E"/>
+                                            <Setter Property="BorderBrush" Value="#5A1A1E"/>
+                                            <Setter Property="Foreground" Value="#FF6B66"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LooperRecording}" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource Accent}"/>
+                                                    <Setter Property="BorderBrush" Value="#FF6B6B"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="{Binding LooperPlayText}" Command="{Binding LooperPlayCommand}" MinWidth="86" Padding="10,5" FontFamily="{StaticResource HeadFont}" FontSize="13" Margin="6,0,0,0" ToolTip="Tocar o parar el loop">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LooperActive}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                                    <Setter Property="Foreground" Value="#FF8B8F"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                                <Button Content="Deshacer capa" Command="{Binding LooperUndoCommand}" Padding="8,5" Margin="6,0,0,0" ToolTip="Quita la última capa sobregrabada"/>
+                                <Button Content="Limpiar" Command="{Binding LooperClearCommand}" Padding="8,5" Margin="6,0,0,0" ToolTip="Borra el loop"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0">
+                                <ProgressBar Value="{Binding LooperPosition, Mode=OneWay}" Minimum="0" Maximum="1" Height="8" BorderThickness="0" Background="#17181B" Foreground="{StaticResource Accent}">
+                                    <ProgressBar.Template>
+                                        <ControlTemplate TargetType="ProgressBar">
+                                            <Grid>
+                                                <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2"/>
+                                                <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="2" HorizontalAlignment="Left"/>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </ProgressBar.Template>
+                                </ProgressBar>
+                                <TextBlock Text="{Binding LooperStatus}" Style="{StaticResource Dim}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox Content="Sincronizar con batería" IsChecked="{Binding LooperSync}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                          ToolTip="Con la batería sonando, grabar, cerrar y sobregrabar esperan al inicio del siguiente compás para que el loop quede cuadrado."/>
+                                <ui:Knob Label="Vol loop" KnobSize="36" Accent="{StaticResource Accent}" Value="{Binding Looper.Volume.Value, Mode=TwoWay}" Minimum="{Binding Looper.Volume.Min}" Maximum="{Binding Looper.Volume.Max}"
+                                         DefaultValue="{Binding Looper.Volume.Default}" DisplayText="{Binding Looper.Volume.DisplayText}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- Fila 2: batería -->
                     <Border Style="{StaticResource Card}" Margin="0,0,0,10" Padding="12,8,12,8">
                         <StackPanel>

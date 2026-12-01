@@ -40,9 +40,11 @@ public sealed class AudioEngine : IDisposable
     public Recorder Recorder { get; } = new();
     public Metronome Metronome { get; } = new();
     public DrumMachine Drums { get; }
+    public Looper Looper { get; } = new();
     private float[] _dryCopy = new float[4096];
     private float[] _drumBuf = new float[4096];
     private float[] _mixBuf = new float[4096];
+    private float[] _loopBuf = new float[4096];
 
     public AudioEngine()
     {
@@ -177,6 +179,7 @@ public sealed class AudioEngine : IDisposable
         Tuner.Prepare(sampleRate);
         Metronome.Prepare(sampleRate);
         Drums.Prepare(sampleRate);
+        Looper.Prepare(sampleRate);
         if (rateChanged && DiFilePath != null && File.Exists(DiFilePath))
         {
             try { _diLoop = WavLoader.LoadMono(DiFilePath, sampleRate, 60f); } catch { }
@@ -397,9 +400,15 @@ public sealed class AudioEngine : IDisposable
         Chain.Process(mono);
 
         // Batería: se genera aparte y se suma después de la cadena de efectos.
-        if (_drumBuf.Length < frames) { _drumBuf = new float[frames]; _mixBuf = new float[frames]; }
+        if (_drumBuf.Length < frames) { _drumBuf = new float[frames]; _mixBuf = new float[frames]; _loopBuf = new float[frames]; }
         var drums = _drumBuf.AsSpan(0, frames);
         bool hasDrums = Drums.Generate(drums);
+
+        // Looper: graba la guitarra procesada y devuelve el loop, sincronizado al compás de la batería.
+        var loop = _loopBuf.AsSpan(0, frames);
+        if (Looper.Process(mono, loop, Drums.LastBarStartIndex, Drums.Playing))
+            for (int i = 0; i < frames; i++) mono[i] += loop[i];
+
         if (rec)
         {
             var mix = _mixBuf.AsSpan(0, frames);
