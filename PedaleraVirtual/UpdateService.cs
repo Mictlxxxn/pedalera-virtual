@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Runtime.CompilerServices;
 using Velopack;
 using Velopack.Sources;
@@ -72,10 +73,23 @@ public sealed class UpdateService : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
+            Log("Error al comprobar actualizaciones: " + ex.Message);
             StatusText = silent ? $"v{CurrentVersion}" : "No se pudo comprobar: " + Short(ex.Message);
             return false;
         }
-        finally { Busy = false; }
+        finally { Busy = false; Log("Estado: " + StatusText); }
+    }
+
+    /// <summary>Registro sencillo en %LocalAppData%\PedaleraVirtual\update.log para diagnosticar actualizaciones.</summary>
+    private static void Log(string msg)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PedaleraVirtual");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "update.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {msg}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     public void ApplyAndRestart()
