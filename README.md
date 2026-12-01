@@ -35,7 +35,8 @@ Si prefieres hacerlo en local: `.\publicar.ps1 -Version 1.1.0 -Local -Subir -Not
 La app no está firmada con un certificado de código. En PCs con Smart App Control activado (habitual en instalaciones
 nuevas de Windows 11) o con directivas de empresa, Windows puede bloquear el ejecutable. En una PC personal se puede
 desactivar Smart App Control en Seguridad de Windows > Control de aplicaciones y navegador. La solución definitiva es
-firmar la app, por ejemplo con Azure Trusted Signing.
+firmar la app: el pipeline ya firma automáticamente en cuanto existen las credenciales. Las rutas para conseguir un
+certificado y los pasos exactos están en [FIRMA.md](FIRMA.md).
 
 Opciones de línea de comandos útiles:
 

@@ -1,17 +1,39 @@
 name: Compilar y publicar
 
 # - En cada push a main: compila y ejecuta la autoprueba.
-# - Al subir una etiqueta vX.Y.Z: además empaqueta con Velopack y publica la release en GitHub,
-#   que las apps instaladas descargan automáticamente.
+# - Al subir una etiqueta vX.Y.Z: además empaqueta con Velopack (firmando si hay credenciales)
+#   y publica la release en GitHub, que las apps instaladas descargan automáticamente.
+# - Ejecución manual con "empaquetar": ensayo completo del empaquetado sin publicar nada.
+#
+# Firma de código (opcional). Se activa sola si existen estos secretos del repositorio:
+#   Ruta A, Azure Artifact Signing:  SIGNING_ENDPOINT, SIGNING_ACCOUNT, SIGNING_PROFILE,
+#                                    AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
+#   Ruta B, certificado PFX:         SIGNING_PFX_BASE64, SIGNING_PFX_PASSWORD
+# Ver FIRMA.md para obtenerlos.
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      empaquetar:
+        description: "Ensayo: empaquetar instalador sin publicar"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+
+env:
+  SIGNING_ENDPOINT: ${{ secrets.SIGNING_ENDPOINT }}
+  SIGNING_ACCOUNT: ${{ secrets.SIGNING_ACCOUNT }}
+  SIGNING_PROFILE: ${{ secrets.SIGNING_PROFILE }}
+  AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+  SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+  SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
 
 jobs:
   build:
@@ -27,14 +49,17 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
-      - name: Determinar versión
+      - name: Determinar versión y modo
         id: ver
         shell: pwsh
         run: |
-          if ("${{ github.ref }}" -like "refs/tags/v*") { $v = "${{ github.ref_name }}".TrimStart("v") }
-          else { $v = "0.0.${{ github.run_number }}" }
+          $esTag = "${{ github.ref }}" -like "refs/tags/v*"
+          if ($esTag) { $v = "${{ github.ref_name }}".TrimStart("v") } else { $v = "0.0.${{ github.run_number }}" }
+          $empaquetar = $esTag -or ("${{ github.event.inputs.empaquetar }}" -eq "true")
           "version=$v" >> $env:GITHUB_OUTPUT
-          Write-Host "Versión: $v"
+          "publicar=$($esTag.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          "empaquetar=$($empaquetar.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Versión $v · empaquetar=$empaquetar · publicar=$esTag"
 
       - name: Compilar (Release, win-x64, autocontenido)
         run: dotnet publish PedaleraVirtual -c Release -r win-x64 --self-contained true -o build/publish -p:Version=${{ steps.ver.outputs.version }} -p:PublishReadyToRun=true -nologo
@@ -54,32 +79,75 @@ jobs:
           path: selftest.txt
           if-no-files-found: ignore
 
-      # ---------- Solo al publicar una etiqueta ----------
+      # ---------- Empaquetado (etiquetas y ensayos manuales) ----------
       - name: Instalar Velopack
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.empaquetar == 'true'
         run: dotnet tool install -g vpk
 
       - name: Descargar release anterior (para generar deltas pequeños)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.empaquetar == 'true'
         continue-on-error: true
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} -o Releases
 
       - name: Notas de la versión (mensaje de la etiqueta)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.empaquetar == 'true'
         shell: pwsh
         run: |
-          # actions/checkout deja la etiqueta como ligera; recuperamos la anotada para leer su mensaje.
-          git fetch --force origin "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}"
-          $notas = (git tag -l --format='%(contents)' "${{ github.ref_name }}") -join "`n"
-          $notas = ($notas -split "`n" | Where-Object { $_ -notmatch '^-----BEGIN' } ) -join "`n"
+          $notas = ""
+          if ("${{ steps.ver.outputs.publicar }}" -eq "true") {
+            # actions/checkout deja la etiqueta como ligera; recuperamos la anotada para leer su mensaje.
+            git fetch --force origin "refs/tags/${{ github.ref_name }}:refs/tags/${{ github.ref_name }}"
+            $notas = (git tag -l --format='%(contents)' "${{ github.ref_name }}") -join "`n"
+            $notas = ($notas -split "`n" | Where-Object { $_ -notmatch '^-----BEGIN' }) -join "`n"
+          }
           if ([string]::IsNullOrWhiteSpace($notas)) { $notas = "Versión ${{ steps.ver.outputs.version }}" }
           Set-Content -Path notas.md -Value $notas -Encoding utf8
           Get-Content notas.md
 
-      - name: Empaquetar instalador
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: vpk pack -u PedaleraVirtual -v ${{ steps.ver.outputs.version }} -p build/publish -e PedaleraVirtual.exe --packTitle "Pedalera Virtual" --packAuthors "Pedalera Virtual" -i PedaleraVirtual/icono.ico -o Releases --shortcuts Desktop,StartMenu --releaseNotes notas.md
+      - name: Empaquetar instalador (firmado si hay credenciales)
+        if: steps.ver.outputs.empaquetar == 'true'
+        shell: pwsh
+        run: |
+          $args = @("pack", "-u", "PedaleraVirtual", "-v", "${{ steps.ver.outputs.version }}", "-p", "build/publish",
+                    "-e", "PedaleraVirtual.exe", "--packTitle", "Pedalera Virtual", "--packAuthors", "Pedalera Virtual",
+                    "-i", "PedaleraVirtual/icono.ico", "-o", "Releases", "--shortcuts", "Desktop,StartMenu", "--releaseNotes", "notas.md")
+          if ($env:SIGNING_ACCOUNT) {
+            @{ Endpoint = $env:SIGNING_ENDPOINT; CodeSigningAccountName = $env:SIGNING_ACCOUNT; CertificateProfileName = $env:SIGNING_PROFILE } |
+              ConvertTo-Json | Set-Content -Path firma.json -Encoding utf8
+            $args += @("--azureTrustedSignFile", "firma.json")
+            Write-Host "Firma: Azure Artifact Signing (cuenta $env:SIGNING_ACCOUNT, perfil $env:SIGNING_PROFILE)"
+          }
+          elseif ($env:SIGNING_PFX_BASE64) {
+            $pfx = Join-Path $PWD "firma.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGNING_PFX_BASE64))
+            $args += @("--signParams", "/f `"$pfx`" /p $env:SIGNING_PFX_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256")
+            Write-Host "Firma: certificado PFX"
+          }
+          else {
+            Write-Host "::warning::Sin credenciales de firma: el instalador saldrá SIN firmar (ver FIRMA.md)."
+          }
+          & vpk @args
+          if ($LASTEXITCODE -ne 0) { throw "vpk pack falló" }
+          Remove-Item firma.pfx, firma.json -ErrorAction SilentlyContinue
+          Get-ChildItem Releases | ForEach-Object { "{0,-45} {1,10:N0} KB" -f $_.Name, ($_.Length / 1KB) }
+
+      - name: Comprobar firma del instalador
+        if: steps.ver.outputs.empaquetar == 'true'
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature "Releases/PedaleraVirtual-win-Setup.exe"
+          Write-Host "Estado de firma: $($sig.Status)  Firmante: $($sig.SignerCertificate.Subject)"
+          if (($env:SIGNING_ACCOUNT -or $env:SIGNING_PFX_BASE64) -and $sig.Status -ne 'Valid') { throw "Se esperaba un instalador firmado y la firma no es válida." }
+
+      - name: Guardar instalador de ensayo
+        if: steps.ver.outputs.empaquetar == 'true' && steps.ver.outputs.publicar != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-ensayo-${{ steps.ver.outputs.version }}
+          path: |
+            Releases/PedaleraVirtual-win-Setup.exe
+            Releases/PedaleraVirtual-win-Portable.zip
 
       - name: Publicar release en GitHub
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.publicar == 'true'
         run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --publish --releaseName "Pedalera Virtual v${{ steps.ver.outputs.version }}" --tag ${{ github.ref_name }} -o Releases

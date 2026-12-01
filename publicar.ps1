@@ -18,6 +18,9 @@ param(
     [string]$Notas = "",
     [switch]$Local,
     [switch]$Subir,
+    # Solo en modo -Local: parámetros de signtool para firmar con un certificado en tarjeta/token,
+    # por ejemplo: '/n "Tu Nombre" /tr http://time.certum.pl /td sha256 /fd sha256'  (ver FIRMA.md)
+    [string]$FirmaParams = "",
     [string]$Repo = "Mictlxxxn/pedalera-virtual"
 )
 
@@ -67,8 +70,19 @@ $argsVpk = @("pack", "-u", "PedaleraVirtual", "-v", $Version, "-p", $publish, "-
              "--shortcuts", "Desktop,StartMenu", "--releaseNotes", $notasFile)
 $icono = Join-Path $proyecto "icono.ico"
 if (Test-Path $icono) { $argsVpk += @("-i", $icono) }
+if ($FirmaParams) {
+    $argsVpk += @("--signParams", $FirmaParams)
+    Write-Host "==> Se firmará con signtool: $FirmaParams" -ForegroundColor Cyan
+} else {
+    Write-Host "Aviso: el instalador saldrá SIN firmar (ver FIRMA.md)." -ForegroundColor Yellow
+}
 & vpk @argsVpk
 if ($LASTEXITCODE -ne 0) { throw "Falló vpk pack." }
+if ($FirmaParams) {
+    $sig = Get-AuthenticodeSignature (Join-Path $releases "PedaleraVirtual-win-Setup.exe")
+    Write-Host "Firma del instalador: $($sig.Status) — $($sig.SignerCertificate.Subject)" -ForegroundColor Green
+    if ($sig.Status -ne 'Valid') { throw "La firma del instalador no es válida." }
+}
 
 Write-Host ""
 Write-Host "Archivos generados en $releases :" -ForegroundColor Green
