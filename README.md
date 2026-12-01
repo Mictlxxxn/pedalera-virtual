@@ -45,6 +45,7 @@ Opciones de línea de comandos útiles:
 | `--demo` | Arranca el audio con el riff de demostración activado (para probar sin guitarra). |
 | `--autostart` | Arranca el audio al abrir, con los últimos dispositivos por defecto. |
 | `--selftest salida.txt` | Pasa el riff por todos los presets y pedales sin tarjeta de sonido y escribe un informe. |
+| `--screenshot captura.png` | Abre la ventana, guarda una captura PNG y sale. GitHub Actions la adjunta a cada compilación para revisar la interfaz. |
 
 ## Conectar la guitarra
 

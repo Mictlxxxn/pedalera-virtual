@@ -46,9 +46,14 @@ public partial class MainWindow : Window
         if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource src)
         {
             src.AddHook(MinMaxHook);
-            Width = 1480; Height = 860;
+            // Windows recorta la ventana al tamaño de pantalla al crearla; con el hook activo la reajustamos.
+            const uint SWP_NOMOVE = 0x0002, SWP_NOZORDER = 0x0004, SWP_NOACTIVATE = 0x0010;
+            SetWindowPos(src.Handle, IntPtr.Zero, 0, 0, 1480, 860, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct NativePoint { public int X, Y; }
