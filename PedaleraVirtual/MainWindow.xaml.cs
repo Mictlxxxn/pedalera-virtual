@@ -38,14 +38,40 @@ public partial class MainWindow : Window
         }
     }
 
+    // En modo captura permitimos que la ventana sea mayor que la pantalla del agente de CI.
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (App.ScreenshotPath == null) return;
+        if (PresentationSource.FromVisual(this) is System.Windows.Interop.HwndSource src)
+        {
+            src.AddHook(MinMaxHook);
+            Width = 1480; Height = 860;
+        }
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint { public int X, Y; }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MinMaxInfo { public NativePoint Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize; }
+
+    private static IntPtr MinMaxHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        const int WM_GETMINMAXINFO = 0x0024;
+        if (msg != WM_GETMINMAXINFO) return IntPtr.Zero;
+        var mmi = System.Runtime.InteropServices.Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        mmi.MaxSize = new NativePoint { X = 4000, Y = 4000 };
+        mmi.MaxTrackSize = new NativePoint { X = 4000, Y = 4000 };
+        System.Runtime.InteropServices.Marshal.StructureToPtr(mmi, lParam, true);
+        handled = true;
+        return IntPtr.Zero;
+    }
+
     private void SaveScreenshot(string path)
     {
         if (Content is not FrameworkElement root) return;
-        // Forzamos el tamaño de diseño aunque la pantalla del agente de CI sea más pequeña.
-        const int w = 1480, h = 860;
-        root.Measure(new Size(w, h));
-        root.Arrange(new Rect(0, 0, w, h));
-        root.UpdateLayout();
+        int w = Math.Max(1, (int)Math.Ceiling(root.ActualWidth));
+        int h = Math.Max(1, (int)Math.Ceiling(root.ActualHeight));
         var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(root);
         var enc = new PngBitmapEncoder();
