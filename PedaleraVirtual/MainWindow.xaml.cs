@@ -41,8 +41,11 @@ public partial class MainWindow : Window
     private void SaveScreenshot(string path)
     {
         if (Content is not FrameworkElement root) return;
-        int w = Math.Max(1, (int)Math.Ceiling(root.ActualWidth));
-        int h = Math.Max(1, (int)Math.Ceiling(root.ActualHeight));
+        // Forzamos el tamaño de diseño aunque la pantalla del agente de CI sea más pequeña.
+        const int w = 1480, h = 860;
+        root.Measure(new Size(w, h));
+        root.Arrange(new Rect(0, 0, w, h));
+        root.UpdateLayout();
         var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(root);
         var enc = new PngBitmapEncoder();
